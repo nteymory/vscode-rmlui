@@ -11,6 +11,16 @@ function labels(input: string, options?: Parameters<typeof complete>[2]): string
     return complete(...cursor(input), options).map(item => item.label);
 }
 
+test('completes functional selectors with the cursor inside new arguments', () => {
+    assert.equal(complete(...cursor('a:no| {}'))[0]?.snippet, ':not($1)$0');
+    const nth = complete(...cursor('a:nth-| {}'));
+    assert.equal(nth.length, 4);
+    assert.ok(nth.every(item => item.snippet === item.label + '($1)$0'));
+    const existing = complete(...cursor('a:no| (.disabled) {}'))[0];
+    assert.equal(existing?.insertText, ':not');
+    assert.equal(existing?.snippet, undefined);
+});
+
 test('completes whole property and value tokens at the cursor with exact ranges', () => {
     const [text, offset] = cursor('button { nav-d|wn: auto; }');
     const [property] = complete(text, offset);

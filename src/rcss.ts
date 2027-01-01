@@ -87,6 +87,7 @@ const properties: readonly Entry[] = data.properties;
 const propertyNames = new Map(properties.map(entry => [entry.name, entry]));
 const directives = new Map(data.atDirectives.map(entry => [entry.name, entry]));
 const pseudos: readonly Entry[] = [...data.pseudoClasses, ...data.pseudoElements];
+const functionalPseudos = new Set([':not', ':nth-child', ':nth-last-child', ':nth-of-type', ':nth-last-of-type']);
 const descriptors: Readonly<Record<string, readonly Entry[] | undefined>> = data.atRuleDescriptors;
 const mediaFeatures: readonly Entry[] = data.mediaFeatures;
 const lengthUnits = ['px', 'dp', 'vw', 'vh', 'em', 'rem', 'in', 'cm', 'mm', 'pt', 'pc'];
@@ -384,9 +385,11 @@ function context(text: string, offset: number, options: RcssOptions, forCompleti
             token.start -= colonPrefix.length;
             token.prefix = colonPrefix + token.prefix;
             token.value = colonPrefix + token.value;
+            const hasArguments = text.slice(token.end, span.end).trimStart().startsWith('(');
             const entries = pseudos.map(entry => ({
                 ...entry,
-                insertText: entry.name.endsWith('()') && text[token.end] === '(' ? entry.name.slice(0, -2) : entry.name
+                insertText: entry.name,
+                snippet: !hasArguments && functionalPseudos.has(entry.name) ? entry.name + '($1)$0' : undefined,
             }));
             return { kind: 'selector', token, entries };
         }
