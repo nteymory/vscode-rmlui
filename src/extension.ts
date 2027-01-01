@@ -202,6 +202,52 @@ function provideDocumentLinks(document: vscode.TextDocument) {
     });
 }
 
+function foldingRegions(document: vscode.TextDocument, text: string, markup: boolean): vscode.FoldingRange[] {
+    const regionMarkers = markup
+        ? /^[ \t]*<!--[ \t]*#(region|endregion)\b[^\r\n]*-->/gm
+        : /^[ \t]*\/\*[ \t]*#(region|endregion)\b[^\r\n]*\*\//gm;
+    const folds: vscode.FoldingRange[] = [];
+    const regionStarts: number[] = [];
+    for (const match of text.matchAll(regionMarkers)) {
+        const line = document.positionAt(match.index).line;
+        if (match[1] === 'region') {
+            regionStarts.push(line);
+        } else {
+            const start = regionStarts.pop();
+            if (start !== undefined) folds.push(new vscode.FoldingRange(start, line, vscode.FoldingRangeKind.Region));
+        }
+    }
+    return folds;
+}
+
+function foldingSpans(text: string, markup: boolean): { start: number; end: number }[] {
+    if (!markup) return rcss.getRcssFolds(text);
+    const spans = rml.getRmlFolds(text);
+    for (const style of rml.getInlineRcssRegions(text)) {
+        if (style.kind !== 'style-element') continue;
+        for (const fold of rcss.getRcssFolds(text.slice(style.start, style.end))) {
+            spans.push({ start: style.start + fold.start, end: style.start + fold.end });
+        }
+    }
+    return spans;
+}
+
+function provideFoldingRanges(document: vscode.TextDocument): vscode.FoldingRange[] | undefined {
+    if (!accepts(document)) return;
+    const text = document.getText();
+    const markup = document.languageId === 'rml';
+    const folds = new Map<number, vscode.FoldingRange>();
+    for (const span of foldingSpans(text, markup)) {
+        const start = document.positionAt(span.start).line;
+        const end = document.positionAt(span.end).line;
+        if (end > (folds.get(start)?.end ?? start)) folds.set(start, new vscode.FoldingRange(start, end));
+    }
+    for (const region of foldingRegions(document, text, markup)) {
+        folds.set(region.start, region);
+    }
+    return [...folds.values()].sort((first, second) => first.start - second.start);
+}
+
 function provideDocumentFormattingEdits(document: vscode.TextDocument, options: vscode.FormattingOptions) {
     if (!accepts(document)) return [];
     return format(document.getText(), document.languageId, options).map(({ start, end, newText }) =>
@@ -247,6 +293,7 @@ export function activate(context: vscode.ExtensionContext): void {
         }),
         vscode.languages.registerDocumentSymbolProvider('rml', { provideDocumentSymbols }),
         vscode.languages.registerDocumentLinkProvider('rml', { provideDocumentLinks }),
+        vscode.languages.registerFoldingRangeProvider(selector, { provideFoldingRanges }),
         vscode.languages.registerDocumentFormattingEditProvider(selector, { provideDocumentFormattingEdits }),
         vscode.workspace.onDidOpenTextDocument(refresh),
         vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {

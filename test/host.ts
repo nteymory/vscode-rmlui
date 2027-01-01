@@ -40,6 +40,79 @@ async function eventually(predicate: () => boolean, description: string): Promis
     assert.fail(description);
 }
 
+async function checkLegacyExamples(): Promise<void> {
+    const markup = await open('six-three.rml', [
+        '<rml>',
+        '<body template="shell" data-model="menu">',
+        '<handle/><tabset><tab>Menu</tab><panel>',
+        '<progress direction="up" data-if="visible" data-value="amount"/>',
+        '<div data-for="item : items" data-class-active="selected" data-attr-title="title" data-event-custom="select()"/>',
+        '</panel></tabset></body></rml>',
+    ].join('\n'));
+    const template = await open('template.rml', '<template name="shell" content="content"><body id="content"></body></template>');
+    for (const token of ['<rml', '<handle', '<tabset', '<tab>', '<panel', '<progress', 'direction',
+        'template="', 'data-model', 'data-if', 'data-for', 'data-value', 'data-class-active', 'data-attr-title', 'data-event-custom']) {
+        const hovers = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider',
+            markup.uri, at(markup, token, token.startsWith('<') ? 2 : 1));
+        assert.ok(hovers.length, `Missing RmlUi hover for ${token}.`);
+    }
+    const templateHover = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider',
+        template.uri, at(template, '<template', 2));
+    assert.ok(templateHover.length);
+
+    for (const family of ['class', 'attr', 'event']) {
+        const token = 'data-' + family + '-';
+        const suggestions = await completions(markup, token, token.length);
+        assert.ok(suggestions.items.some((item) => label(item).startsWith(token)));
+    }
+
+    const style = await open('six-three.rcss', [
+        '@spritesheet icons { src: icons.png; icon: 0px 0px 16px 16px; }',
+        '@decorator themed-icon : image { image-src: icon; }',
+        '.menu { decorator: themed-icon; nav-down: #next; tab-index: auto;',
+        'font-effect: outline(1dp red); image-color: white; display: grid; }',
+    ].join('\n'));
+    await eventually(() => warnings(style).length === 1, 'Expected exactly one warning for the unsupported browser value.');
+    assert.equal(style.getText(warnings(style)[0].range), 'grid');
+    const gridSuggestions = await completions(style, 'display: grid', 'display: grid'.length);
+    assert.ok(!gridSuggestions.items.some((item) => label(item) === 'grid'));
+    for (const token of ['@spritesheet', '@decorator', 'decorator:', 'nav-down', 'tab-index', 'font-effect', 'image-color']) {
+        const hovers = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider',
+            style.uri, at(style, token, 3));
+        assert.ok(hovers.length, `Missing RCSS hover for ${token}.`);
+    }
+}
+
+async function checkFoldingAndEmmet(): Promise<void> {
+    const markup = await open('folding.rml', [
+        '<rml>', '<head><style>', '.demo {', 'display: flex;', '}',
+        '</style></head>', '<body>', '<div>', '</div>', '</body>', '</rml>',
+    ].join('\n'));
+    const style = await open('folding.rcss', [
+        '/* #region demo */', '@media (min-width: 20px) {', '.demo {',
+        'display: flex;', '}', '}', '/* #endregion */',
+    ].join('\n'));
+    const folds = await vscode.commands.executeCommand<vscode.FoldingRange[]>('vscode.executeFoldingRangeProvider', markup.uri);
+    assert.ok(folds.some((fold) => fold.start === 0 && fold.end === 10));
+    assert.ok(folds.some((fold) => fold.start === 2 && fold.end === 4));
+    const styleFolds = await vscode.commands.executeCommand<vscode.FoldingRange[]>('vscode.executeFoldingRangeProvider', style.uri);
+    assert.ok(styleFolds.some((fold) => fold.start === 0 && fold.end === 6));
+    assert.ok(styleFolds.some((fold) => fold.start === 2 && fold.end === 4));
+
+    const emmetMarkup = await open('emmet.rml', '<rml><body>ul>li</body></rml>');
+    const emmetStyle = await open('emmet.rcss', '.demo {\n    m10\n}');
+    for (const [document, abbreviation, expected] of [
+        [emmetMarkup, 'ul>li', /<ul>\s*<li><\/li>\s*<\/ul>/],
+        [emmetStyle, 'm10', /margin:\s*10px;/],
+    ] as const) {
+        const editor = await vscode.window.showTextDocument(document);
+        const cursor = at(document, abbreviation, abbreviation.length);
+        editor.selection = new vscode.Selection(cursor, cursor);
+        await vscode.commands.executeCommand('editor.emmet.action.expandAbbreviation');
+        assert.match(document.getText(), expected);
+    }
+}
+
 export async function run(): Promise<void> {
     const style = await open('menu.rcss', '.menu { display: flex;\n grid-template-columns: 1fr;\n opacity: var(--fade);\n}\n');
     const markup = await open('menu.rml', [
@@ -77,6 +150,20 @@ export async function run(): Promise<void> {
     const draft = await open('draft.rml', '<rml><body><div data-cla></div></body></rml>');
     const rmlSuggestions = await completions(draft, 'data-cla', 'data-cla'.length);
     assert.ok(rmlSuggestions.items.some((item) => label(item).startsWith('data-class-')));
+    const webMarkup = await open('draft.html', '<div data-cla></div>');
+    const htmlOnly = 'html-only-provider-test';
+    const webProvider = vscode.languages.registerCompletionItemProvider('html', {
+        provideCompletionItems: () => [new vscode.CompletionItem(htmlOnly)],
+    });
+    try {
+        const webSuggestions = await completions(webMarkup, 'data-cla', 'data-cla'.length);
+        assert.ok(webSuggestions.items.some((item) => label(item) === htmlOnly));
+        assert.ok(!webSuggestions.items.some((item) => label(item).startsWith('data-class-')));
+        const isolatedRml = await completions(draft, 'data-cla', 'data-cla'.length);
+        assert.ok(!isolatedRml.items.some((item) => label(item) === htmlOnly));
+    } finally {
+        webProvider.dispose();
+    }
     const rcssSuggestions = await completions(style, 'display: flex', 'display: '.length);
     assert.ok(rcssSuggestions.items.some((item) => label(item) === 'flex'));
     assert.ok(!rcssSuggestions.items.some((item) => label(item) === 'grid'));
@@ -154,5 +241,7 @@ export async function run(): Promise<void> {
         unformatted.uri, { insertSpaces: true, tabSize: 2 });
     assert.ok(formatting.some((item) => item.newText === '  '));
 
-    console.log(`VS Code ${vscode.version}: language isolation, completion, hover, links, outline, inline and standalone diagnostics, settings, and formatting passed.`);
+    await checkLegacyExamples();
+    await checkFoldingAndEmmet();
+    console.log(`VS Code ${vscode.version}: language isolation, completion, hover, links, outline, diagnostics, formatting, folding, and Emmet passed.`);
 }

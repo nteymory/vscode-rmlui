@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { complete, hover, diagnose } from '../src/rcss';
+import { complete, hover, diagnose, getRcssFolds } from '../src/rcss';
 
 function cursor(input: string): [string, number] {
     const offset = input.indexOf('|');
@@ -71,6 +71,62 @@ test('recognizes RCSS 6.3 declarations in media and keyframes blocks', () => {
     assert.ok(labels('button:ho| {}').includes(':hover'));
 });
 
+test('resolves case-insensitive @media feature names without changing the source range', () => {
+    const marked = '@media (ORIENT|ATION: portrait) {}';
+    const [text, offset] = cursor(marked);
+    const feature = hover(text, offset);
+    assert.equal(feature?.label, 'orientation');
+    assert.equal(text.slice(feature.start, feature.end), 'ORIENTATION');
+    assert.deepEqual(labels('@media (ORIENTATION: por|) {}'), ['portrait']);
+    assert.equal(hover(...cursor('@media (ORIENTATION: port|rait) {}'))?.label, 'portrait');
+    assert.equal(hover(...cursor('a { WID|TH: 1dp; }')), undefined);
+});
+
+test('diagnoses invalid values of known media features at their original range', () => {
+    assert.deepEqual(diagnose('@media (ORIENTATION: portrait) and (min-width: 20dp) {}'), []);
+    assert.deepEqual(diagnose('@media (theme: "(orientation: sideways)") {}'), []);
+    assert.deepEqual(diagnose('@media (unknown-feature: sideways) {}'), []);
+
+    const text = '@media (ORIENTATION: sideways) and (min-width: 20fr) {}';
+    const diagnostics = diagnose(text);
+    assert.deepEqual(diagnostics.map(({ code, start, end }) => [code, text.slice(start, end)]),
+        [['invalid-value', 'sideways'], ['invalid-value', '20fr']]);
+
+    const escaped = '@media (ORI/**/ENTATION: portr/**/aitt) {}';
+    const [diagnostic] = diagnose(escaped);
+    assert.equal(escaped.slice(diagnostic.start, diagnostic.end), 'portr/**/aitt');
+    assert.equal(diagnostic.suggestion, undefined);
+});
+
+test('joins comments and LF like the native reader without replacing intervening source', () => {
+    assert.deepEqual(diagnose('a { display: "fl/* \" } */ex"; display: fl\nex; }'), []);
+    assert.deepEqual(diagnose('display: "fl/**/ex";', { inline: true }), []);
+    assert.equal(diagnose('a { display: fl\r\nex; }')[0]?.code, 'invalid-value');
+
+    const invalid = 'a { display: fl\neex; }';
+    const [diagnostic] = diagnose(invalid);
+    assert.equal(invalid.slice(diagnostic.start, diagnostic.end), 'fl\neex');
+    assert.equal(diagnostic.suggestion, undefined);
+    assert.deepEqual(complete(...cursor('a { display: fl|\nex; }')), []);
+});
+
+test('finds matched RCSS brace blocks without folding braces inside strings or comments', () => {
+    const text = [
+        '/* unrelated { */',
+        '  @media (orientation: portrait) {',
+        '    .portrait[title="}"] {',
+        '        color: red; /* } */',
+        '    }',
+        '  }',
+        '  .incomplete {'
+    ].join('\n');
+
+    assert.deepEqual(getRcssFolds(text), [
+        { start: text.indexOf('@media'), end: text.indexOf('  }\n  .incomplete') + 2 },
+        { start: text.indexOf('.portrait'), end: text.indexOf('    }\n') + 4 },
+    ]);
+});
+
 test('completes names defined in this stylesheet and variable fallbacks', () => {
     const sheet = '@decorator gold : image { image-src: item.png; } @keyframes fade { to { opacity: 0; } }';
     assert.deepEqual(labels(sheet + ' button { decorator: go|; }'), ['gold']);
@@ -116,6 +172,13 @@ test('does not replace one fragment of a word split by a comment', () => {
 });
 
 test('reads joined at-rule names and leaves interior comments out of quick fixes', () => {
+    const splitDirective = '@med\nia (orientation: portrait) { a { display: grid; } }';
+    const splitWarnings = diagnose(splitDirective);
+    assert.deepEqual(splitWarnings.map(({ start, end }) => splitDirective.slice(start, end)), ['grid']);
+    const invalidSplit = '@supp\norts (display: flex) {}';
+    const [unknownRule] = diagnose(invalidSplit);
+    assert.equal(invalidSplit.slice(unknownRule.start, unknownRule.end), '@supp\norts');
+    assert.equal(unknownRule.suggestion, undefined);
     const sheet = '@medi/**/a (min-width: 20px) { a { display: grid; } } @med/**/is (min-width: 20px) {}';
     const diagnostics = diagnose(sheet);
     assert.deepEqual(diagnostics.map(item => [item.code, sheet.slice(item.start, item.end), item.suggestion]), [
@@ -168,6 +231,14 @@ test('scans generated identifiers and quoted values without expensive backtracki
     assert.deepEqual(complete(text, text.indexOf(' (x)') + 1), []);
     assert.deepEqual(diagnose(text), []);
     assert.equal(hover(text, text.indexOf('nav-down') + 3)?.label, 'nav-down');
+});
+
+test('bounds media validation to each balanced condition', () => {
+    const empty = '() '.repeat(40_000);
+    const valid = '(orientation: por/**/trait) and '.repeat(10_000);
+    const text = `@media ${empty}${valid}(orientation: sideways) {}`;
+    const diagnostics = diagnose(text);
+    assert.deepEqual(diagnostics.map(({ start, end }) => text.slice(start, end)), ['sideways']);
 });
 test('supplies offline value help and an argument tab stop for new function calls', () => {
     const visibility = 'a { visibility: hidden; }';

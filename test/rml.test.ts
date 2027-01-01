@@ -4,6 +4,7 @@ import {
     getInlineRcss,
     getInlineRcssRegions,
     getRmlCompletions,
+    getRmlFolds,
     getRmlHover,
     getRmlLinks,
     getRmlSymbols
@@ -80,6 +81,25 @@ test('attribute behavior preserves key and binding modifier case while matching 
     assert.equal(corrected?.snippet, 'data-class-${1:Active}$0');
 });
 
+test('RML value hovers use decoded values and the runtime casing rules', () => {
+    for (const markup of [
+        '<input type="PASS¦WORD"/>',
+        '<input type="range" orientation="VERT¦ICAL"/>',
+        '<textarea wrap="NO¦WRAP"/>',
+        '<div dir="R¦TL"/>',
+        '<handle edge_margin="NO¦NE"/>'
+    ]) {
+        assert.equal(atCursor(markup, getRmlHover), null);
+    }
+    assert.equal(atCursor('<input type="pass&#x77;¦ord"/>', getRmlHover)?.label, 'password');
+    assert.equal(atCursor('<input type="range" orientation="ver¦tical"/>', getRmlHover)?.label, 'vertical');
+    assert.equal(atCursor('<textarea wrap="no¦wrap"/>', getRmlHover)?.label, 'nowrap');
+    assert.equal(atCursor('<LINK type="TEXT&#47;¦RCSS"/>', getRmlHover)?.label, 'text/rcss');
+    assert.equal(atCursor('<progress direction="LE¦FT"/>', getRmlHover)?.label, 'left');
+    assert.equal(atCursor('<progressbar start-edge="TO¦P"/>', getRmlHover)?.label, 'top');
+    assert.ok(completions('<input type="PASS¦"/>').some(item => item.insertText === 'password'));
+});
+
 test('markup suggestions stay out of comments, raw text, and interpolations', () => {
     for (const marked of [
         '<!-- <tab¦ -->',
@@ -135,6 +155,15 @@ test('RML symbols nest correctly with self-closing tags and raw content', () => 
     assert.deepEqual(body.children.map(symbol => symbol.name), ['progress#loading', 'widget#a&b']);
     assert.equal(text.slice(body.children[1].start, body.children[1].end), '<widget id="a&amp;b"><div/></widget>');
     assert.equal(text.slice(body.children[1].selectionStart, body.children[1].selectionEnd), 'widget');
+});
+
+test('RML folds use matched tag ranges and skip fake tags in raw text and comments', () => {
+    const style = '<style>\n.x { content: "<panel>"; }\n</style>';
+    const script = '<script>\nlocal x = "<panel>"\n</script>';
+    const panel = '<panel>\n<progress/>\n</panel>';
+    const root = ['<rml>', '<!-- <other></other> -->', style, script, panel, '<unclosed>', '</rml>'].join('\r\n');
+    const text = '😀\r\n' + root + '\n<notClosed>\n';
+    assert.deepEqual(getRmlFolds(text).map(({ start, end }) => text.slice(start, end)), [style, script, panel, root]);
 });
 
 test('malformed closings preserve the nearest open element at large nesting depths', () => {

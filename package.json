@@ -1,7 +1,7 @@
 {
     "name": "rmlui",
     "displayName": "RmlUi",
-    "description": "RML and RCSS editing for RmlUi 6.3",
+    "description": "RmlUi 6.3 markup and styles with IntelliSense, validation, formatting, and folding.",
     "icon": "images/logo.png",
     "version": "0.2.0",
     "publisher": "nteymory",

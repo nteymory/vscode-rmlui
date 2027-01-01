@@ -56,6 +56,7 @@ interface Statement extends TextRange {
     boundary: Boundary;
     comments?: readonly TextRange[];
     header?: AtRuleHeader;
+    conditions?: readonly TextRange[];
 }
 
 interface Group {
@@ -65,8 +66,9 @@ interface Group {
 }
 
 interface ProtectedToken {
-    comment: boolean;
     end: number;
+    comments?: readonly TextRange[];
+    startsWithComment?: boolean;
 }
 
 interface ScanResult {
@@ -129,20 +131,19 @@ function trimmed(text: string, start: number, end: number): TextRange {
 function atRule(text: string, start: number, end: number, comments: readonly TextRange[] = []): AtRuleHeader {
     let cursor = start + 1;
     let nameEnd = cursor;
-    for (const comment of comments) {
-        if (comment.start < cursor) {
-            continue;
-        }
-        while (cursor < comment.start && nameChar(text, cursor)) {
+    let commentIndex = 0;
+    while (cursor < end) {
+        const comment = comments[commentIndex];
+        if (comment && comment.start <= cursor) {
+            if (comment.start === cursor) cursor = comment.end;
+            commentIndex++;
+        } else if (text[cursor] === '\n') {
+            cursor++;
+        } else if (nameChar(text, cursor)) {
             nameEnd = ++cursor;
-        }
-        if (cursor !== comment.start) {
+        } else {
             break;
         }
-        cursor = comment.end;
-    }
-    while (cursor < end && nameChar(text, cursor)) {
-        nameEnd = ++cursor;
     }
     const range = { start, end: nameEnd };
     return { ...range, name: diagnosticText(text, range, comments) };
@@ -174,16 +175,35 @@ function nameStart(text: string, index: number, lowerBound: number): number {
     return index;
 }
 
-function quoteEnd(text: string, start: number): number {
+function commentEnd(text: string, start: number): number | undefined {
+    if (text[start] !== '/' || text[start + 1] !== '*') return;
+    const closing = text.indexOf('*/', start + 2);
+    return closing === -1 ? -1 : closing + 2;
+}
+
+function quotedToken(text: string, start: number): ProtectedToken {
+    let comments: TextRange[] | undefined;
+    let escaped = false;
     for (let index = start + 1; index < text.length; index++) {
-        if (text[index] === text[start]) {
-            return index + 1;
+        const character = text[index];
+        if (character === '\n') continue;
+
+        const end = commentEnd(text, index);
+        if (end !== undefined) {
+            (comments ??= []).push({ start: index, end: end === -1 ? text.length : end });
+            if (end === -1) return { end, comments };
+            index = end - 1;
+            continue;
         }
-        if (text[index] === '\\') {
-            index++;
+        if (escaped) {
+            escaped = false;
+        } else if (character === text[start]) {
+            return { end: index + 1, comments };
+        } else {
+            escaped = character === '\\';
         }
     }
-    return -1;
+    return { end: -1, comments };
 }
 
 function recordDefinition(
@@ -205,20 +225,21 @@ function recordDefinition(
 function protectedToken(text: string, index: number): ProtectedToken | undefined {
     switch (text[index]) {
         case '/': {
-            if (text[index + 1] !== '*') return;
-            const closing = text.indexOf('*/', index + 2);
-            return { comment: true, end: closing === -1 ? -1 : closing + 2 };
+            const end = commentEnd(text, index);
+            if (end === undefined) return;
+            return { end, startsWithComment: true, comments: [{ start: index, end: end === -1 ? text.length : end }] };
         }
         case '"':
         case "'":
-            return { comment: false, end: quoteEnd(text, index) };
+            return quotedToken(text, index);
         case '\\':
-            return { comment: false, end: Math.min(index + 2, text.length) };
+            return { end: Math.min(index + 2, text.length) };
     }
 }
 
 function scanGroup(
-    text: string, index: number, start: number, groups: Group[]
+    text: string, index: number, start: number, groups: Group[],
+    closeParenthesis: (start: number, end: number) => void
 ): boolean {
     const first = text[index];
     if (first === '(' || first === '[') {
@@ -226,9 +247,10 @@ function scanGroup(
         groups.push({ first, index, functionName });
         return true;
     }
-    const current = groups.at(-1)?.first;
-    if ((first === ')' && current === '(') || (first === ']' && current === '[')) {
+    const current = groups.at(-1);
+    if ((first === ')' && current?.first === '(') || (first === ']' && current?.first === '[')) {
         groups.pop();
+        if (first === ')' && !groups.length) closeParenthesis(current.index + 1, index);
         return true;
     }
     return false;
@@ -247,27 +269,35 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
     let firstContent = -1;
     let previousComment = 0;
     let comments: TextRange[] | undefined;
+    let conditions: TextRange[] | undefined;
     let cursor: ScanResult['cursor'] | undefined;
 
     function finish(end: number, boundary: Boundary): Statement {
         const container = blocks[blocks.length - 1];
         const header = container === 'rules' && text[firstContent] === '@'
             ? atRule(text, firstContent, end, comments) : undefined;
-        const statement = { container, start, end, colon, boundary, comments, header };
+        const statement = { container, start, end, colon, boundary, comments, header, conditions };
         spans.push(statement);
         start = end + 1;
         colon = -1;
         firstContent = -1;
         comments = undefined;
+        conditions = undefined;
         return statement;
     }
 
-    function skipProtected(index: number, { comment, end }: ProtectedToken): number {
+    function recordCondition(start: number, end: number): void {
+        if (blocks.at(-1) === 'rules' && text[firstContent] === '@') {
+            (conditions ??= []).push({ start, end });
+        }
+    }
+
+    function skipProtected(index: number, { comments: enclosedComments, end }: ProtectedToken): number {
         const next = end === -1 ? text.length : end;
-        if (comment) {
-            (comments ??= []).push({ start: index, end: next });
-            chunks.push(text.slice(previousComment, index), ' '.repeat(next - index));
-            previousComment = next;
+        for (const comment of enclosedComments ?? []) {
+            (comments ??= []).push(comment);
+            chunks.push(text.slice(previousComment, comment.start), ' '.repeat(comment.end - comment.start));
+            previousComment = comment.end;
         }
         if (offset > index && (end === -1 || offset < end)) {
             cursor = { blocked: true };
@@ -280,7 +310,7 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
             cursor = { group: groups.at(-1) };
         }
         const protectedSpan = protectedToken(text, index);
-        if (!protectedSpan?.comment && firstContent === -1 && text[index].trim()) {
+        if (!protectedSpan?.startsWithComment && firstContent === -1 && text[index].trim()) {
             firstContent = index;
         }
         if (protectedSpan) {
@@ -288,7 +318,7 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
             continue;
         }
 
-        if (scanGroup(text, index, start, groups) || groups.length) {
+        if (scanGroup(text, index, start, groups, recordCondition) || groups.length) {
             continue;
         }
         switch (text[index]) {
@@ -369,20 +399,27 @@ function word(text: string, offset: number, span: TextRange): Token {
     return { prefix: text.slice(start, offset), value: text.slice(start, end), start, end };
 }
 
-function wordTouchesCommentFragment(text: string, token: Token, comments: readonly TextRange[]): boolean {
-    let after = token.end;
+function skipLineFeeds(text: string, boundary: number, direction: 1 | -1): number {
+    while (text[direction === 1 ? boundary : boundary - 1] === '\n') {
+        boundary += direction;
+    }
+    return boundary;
+}
+
+function wordTouchesJoinedFragment(text: string, token: Token, comments: readonly TextRange[] = []): boolean {
+    let after = skipLineFeeds(text, token.end, 1);
     for (const comment of comments) {
         if (comment.start === after) {
-            after = comment.end;
+            after = skipLineFeeds(text, comment.end, 1);
         }
     }
     if (after > token.end && nameChar(text, after)) {
         return true;
     }
-    let before = token.start;
+    let before = skipLineFeeds(text, token.start, -1);
     for (let index = comments.length - 1; index >= 0; index--) {
         if (comments[index].end === before) {
-            before = comments[index].start;
+            before = skipLineFeeds(text, comments[index].start, -1);
         }
     }
     return before < token.start && nameChar(text, before - 1);
@@ -440,8 +477,7 @@ function context(text: string, offset: number, options: RcssOptions, forCompleti
     if (!span || blocked || group?.first === '[') {
         return;
     }
-    if (forCompletion && span.comments
-        && wordTouchesCommentFragment(text, word(parsed.text, offset, span), span.comments)) {
+    if (forCompletion && wordTouchesJoinedFragment(text, word(parsed.text, offset, span), span.comments)) {
         return;
     }
     if (span.container === 'rules') {
@@ -463,6 +499,7 @@ function declarationContext(
 ): CompletionContext | undefined {
     const text = parsed.text;
     const entries = propertyEntries(span.container, options);
+    const normalizeName = span.container === '@media' ? (name: string) => name.toLowerCase() : (name: string) => name;
     if (span.colon === -1 || offset <= span.colon) {
         const token = word(text, offset, { ...span, end: span.colon === -1 ? span.end : span.colon });
         if (text.slice(span.start, token.start).trim() || text.slice(token.end, span.colon === -1 ? span.end : span.colon).trim()) {
@@ -472,11 +509,11 @@ function declarationContext(
         const properties = variable ? entries.concat(customVariable(token.value)) : entries;
         return {
             kind: 'property',
-            token,
+            token: { ...token, value: normalizeName(token.value) },
             entries: properties.map(entry => ({ ...entry, insertText: span.colon === -1 ? entry.name + ': ' : entry.name }))
         };
     }
-    const name = text.slice(span.start, span.colon).trim();
+    const name = normalizeName(text.slice(span.start, span.colon).trim());
     const property = entries.find(entry => entry.name === name);
     if (!property && !(span.container === 'declarations' && /^--[\w-]+$/.test(name))) {
         return;
@@ -599,7 +636,8 @@ function diagnosticText(text: string, range: TextRange, comments: readonly TextR
             cursor = comment.end;
         }
     }
-    return result + text.slice(cursor, range.end);
+    // RmlUi's stylesheet character reader skips LF but passes through CR.
+    return (result + text.slice(cursor, range.end)).replaceAll('\n', '');
 }
 
 function warning(code: RcssDiagnostic['code'], range: TextRange, message: string, suggestion?: string): RcssDiagnostic {
@@ -626,6 +664,45 @@ function ruleWarning(span: Statement): RcssDiagnostic | undefined {
     if (boundary === '{' || boundary === ';') {
         return unknownNameWarning('unknown-at-rule', header.name, header,
             `RmlUi 6.3 does not support ${header.name}.`, [...directives.keys()]);
+    }
+}
+
+function valueWarning(property: Entry, value: string, range: TextRange): RcssDiagnostic | undefined {
+    const invalid = validateValue(property, value);
+    if (invalid) {
+        const suggestion = value.length === range.end - range.start ? invalid.suggestion : undefined;
+        return warning('invalid-value', range,
+            `'${property.name}' expects ${invalid.expected.join(', ')} in RmlUi 6.3.`, suggestion);
+    }
+}
+
+function mediaConditionWarning(
+    source: string, masked: string, { start, end }: TextRange, comments: readonly TextRange[]
+): RcssDiagnostic | undefined {
+    const relativeColon = masked.slice(start, end).indexOf(':');
+    if (relativeColon < 0) return;
+
+    const colon = start + relativeColon;
+    const nameRange = trimmed(masked, start, colon);
+    const name = diagnosticText(source, nameRange, comments).toLowerCase();
+    const property = mediaFeatures.find(feature => feature.name === name);
+    if (!property) return;
+
+    const valueRange = trimmed(masked, colon + 1, end);
+    const value = diagnosticText(source, valueRange, comments);
+    if (value) return valueWarning(property, value, valueRange);
+}
+
+function collectMediaWarnings(source: string, masked: string, span: Statement, diagnostics: RcssDiagnostic[]): void {
+    if (span.boundary !== '{' || !span.conditions) return;
+
+    const comments = span.comments ?? [];
+    let commentIndex = 0;
+    for (const condition of span.conditions) {
+        const firstComment = commentIndex;
+        while (commentIndex < comments.length && comments[commentIndex].end <= condition.end) commentIndex++;
+        const item = mediaConditionWarning(source, masked, condition, comments.slice(firstComment, commentIndex));
+        if (item) diagnostics.push(item);
     }
 }
 
@@ -658,11 +735,7 @@ function declarationWarning(
         }
         return;
     }
-    const invalid = validateValue(property, value);
-    if (invalid) {
-        const suggestion = value.length === valueRange.end - valueRange.start ? invalid.suggestion : undefined;
-        return warning('invalid-value', valueRange, `'${name}' expects ${invalid.expected.join(', ')} in RmlUi 6.3.`, suggestion);
-    }
+    return valueWarning(property, value, valueRange);
 }
 
 export function diagnose(text: string, options: RcssOptions = {}): RcssDiagnostic[] {
@@ -672,6 +745,26 @@ export function diagnose(text: string, options: RcssOptions = {}): RcssDiagnosti
     for (const span of parsed.spans) {
         const item = span.container === 'rules' ? ruleWarning(span) : declarationWarning(text, parsed.text, span, configured);
         if (item) diagnostics.push(item);
+        if (span.header?.name === '@media') collectMediaWarnings(text, parsed.text, span, diagnostics);
     }
     return diagnostics;
+}
+
+export function getRcssFolds(text: string): TextRange[] {
+    const parsed = scan(text);
+    const ranges: TextRange[] = [];
+    const open: TextRange[] = [];
+
+    for (const span of parsed.spans) {
+        if (span.boundary === '{') {
+            const range = { start: trimmed(parsed.text, span.start, span.end).start, end: -1 };
+            ranges.push(range);
+            open.push(range);
+        } else if (span.boundary === '}') {
+            const range = open.pop();
+            if (range) range.end = span.end;
+        }
+    }
+
+    return ranges.filter(range => range.end >= 0);
 }

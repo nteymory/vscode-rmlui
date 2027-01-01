@@ -246,28 +246,29 @@ function* scanMarkup(text: string, lastStart = text.length): Generator<TagToken 
 
 // Track the nearest entry for each name, so repeated unmatched end tags never rescan the stack.
 class OpenElements {
-    private entries: { name: string; symbol?: RmlSymbol; previousIndex?: number }[] = [];
+    private entries: { name: string; start: number; symbol?: RmlSymbol; previousIndex?: number }[] = [];
     private latest = new Map<string, number>();
 
     get current() {
         return this.entries[this.entries.length - 1];
     }
 
-    push(name: string, symbol?: RmlSymbol) {
+    push({ name, start }: TagToken, symbol?: RmlSymbol) {
         const previousIndex = this.latest.get(name);
         this.latest.set(name, this.entries.length);
-        this.entries.push({ name, symbol, previousIndex });
+        this.entries.push({ name, start, symbol, previousIndex });
     }
 
     visit(tag: TagToken) {
         if (!tag.terminated || !tag.name || tag.selfClosing) return;
         if (tag.closing) this.close(tag);
-        else this.push(tag.name);
+        else this.push(tag);
     }
 
     close(tag: TagToken) {
         const index = this.latest.get(tag.name);
         if (index === undefined) return;
+        const { start } = this.entries[index];
         while (this.entries.length > index) {
             const entry = this.entries[this.entries.length - 1];
             this.entries.pop();
@@ -277,6 +278,7 @@ class OpenElements {
                 entry.symbol.end = this.entries.length === index ? tag.end : tag.start;
             }
         }
+        return start;
     }
 }
 
@@ -453,6 +455,13 @@ function containsOffset(range: OffsetRange, offset: number): boolean {
     return range.start <= offset && offset < range.end;
 }
 
+// Only the link and progress handlers lowercase these attribute values in RmlUi 6.3.
+function valueIgnoresCase(tag: string, attribute: string): boolean {
+    if (tag === 'link') return attribute === 'type';
+    if (tag === 'progress' || tag === 'progressbar') return attribute === 'direction' || attribute === 'start-edge';
+    return false;
+}
+
 function attributeHover(text: string, tag: TagToken, attribute: AttributeToken, offset: number): RmlHover | null {
     const entry = documentedAttribute(attributesFor(tag.name), attribute.name);
     if (!entry) return null;
@@ -461,9 +470,10 @@ function attributeHover(text: string, tag: TagToken, attribute: AttributeToken, 
     }
 
     const value = attribute.value;
-    if (!value) return null;
-    const valueText = text.slice(value.start, value.end).toLowerCase();
-    const option = entry.values?.find(item => item.name.toLowerCase() === valueText);
+    if (!value || !entry.values) return null;
+    const decoded = decodeRmlEntities(text.slice(value.start, value.end)).text;
+    const valueText = valueIgnoresCase(tag.name, attribute.name) ? decoded.toLowerCase() : decoded;
+    const option = entry.values.find(item => item.name === valueText);
     return option ? asItem(option, 'value', value.start, value.end, {
         description: option.description ?? entry.description,
         references: option.references ?? entry.references
@@ -552,7 +562,22 @@ export function getRmlSymbols(text: string): RmlSymbol[] {
         };
         const parent = stack.current?.symbol;
         (parent?.children ?? roots).push(symbol);
-        if (!tag.selfClosing) stack.push(tag.name, symbol);
+        if (!tag.selfClosing) stack.push(tag, symbol);
     }
     return roots;
+}
+
+export function getRmlFolds(text: string): OffsetRange[] {
+    const folds: OffsetRange[] = [];
+    const stack = new OpenElements();
+    for (const tag of scanMarkup(text)) {
+        if (tag.kind !== 'tag' || !tag.terminated || !tag.name || tag.selfClosing) continue;
+        if (!tag.closing) {
+            stack.push(tag);
+            continue;
+        }
+        const start = stack.close(tag);
+        if (start !== undefined) folds.push({ start, end: tag.end });
+    }
+    return folds;
 }
