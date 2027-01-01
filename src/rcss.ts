@@ -17,6 +17,7 @@ interface Entry {
     values?: readonly Entry[];
     valueType?: string;
     insertText?: string;
+    snippet?: string;
     caseSensitive?: boolean;
 }
 
@@ -33,6 +34,7 @@ interface RcssItem extends TextRange {
     description?: string;
     references?: readonly Reference[];
     insertText?: string;
+    snippet?: string;
 }
 
 interface RcssDiagnostic extends TextRange {
@@ -307,8 +309,10 @@ function valueEntries(property: Entry | undefined, parsed: ScanResult, functionC
     }
     return entries.map(value => ({
         ...value,
+        description: value.description ?? property?.description,
         references: value.references || property?.references,
-        insertText: value.name.endsWith('()') && functionCall ? value.name.slice(0, -2) : value.name
+        insertText: value.name.endsWith('()') && functionCall ? value.name.slice(0, -2) : value.name,
+        snippet: value.name.endsWith('()') && !functionCall ? value.name.slice(0, -2) + '($1)$0' : undefined,
     }));
 }
 
@@ -431,7 +435,7 @@ function declarationContext(
 function result(entry: Entry, token: Token, kind: ItemKind): RcssItem {
     return {
         label: entry.name, kind, description: entry.description, references: entry.references,
-        start: token.start, end: token.end, insertText: entry.insertText
+        start: token.start, end: token.end, insertText: entry.insertText, snippet: entry.snippet
     };
 }
 

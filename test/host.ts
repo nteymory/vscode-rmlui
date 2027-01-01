@@ -82,6 +82,11 @@ export async function run(): Promise<void> {
     assert.ok(!rcssSuggestions.items.some((item) => label(item) === 'grid'));
     const inlineSuggestions = await completions(markup, 'display: flex', 'display: '.length);
     assert.ok(inlineSuggestions.items.some((item) => label(item) === 'flex'));
+    const functions = await open('functions.rcss', '.menu { color: va; }');
+    const functionSuggestions = await completions(functions, 'color: va', 'color: va'.length);
+    const variable = functionSuggestions.items.find((item) => label(item) === 'var()');
+    assert.ok(variable?.insertText instanceof vscode.SnippetString);
+    assert.equal(variable.insertText.value, 'var($1)$0');
 
     const cssSuggestions = await completions(css, 'dec', 3);
     assert.ok(!cssSuggestions.items.some((item) => label(item) === 'decorator'));

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { decodeRmlEntities } from '../src/rml-entities';
 
 test('decodes supported 6.3 entities with original UTF-16 boundaries', () => {

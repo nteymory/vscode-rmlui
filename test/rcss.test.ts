@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import { complete, hover, diagnose } from '../src/rcss';
 
 function cursor(input: string): [string, number] {
@@ -158,4 +158,18 @@ test('scans generated identifiers and quoted values without expensive backtracki
     assert.deepEqual(complete(text, text.indexOf(' (x)') + 1), []);
     assert.deepEqual(diagnose(text), []);
     assert.equal(hover(text, text.indexOf('nav-down') + 3)?.label, 'nav-down');
+});
+test('supplies offline value help and an argument tab stop for new function calls', () => {
+    const visibility = 'a { visibility: hidden; }';
+    const withinValue = visibility.indexOf('hidden') + 1;
+    assert.match(hover(visibility, withinValue)?.description ?? '', /visib/i);
+    assert.match(complete(visibility, withinValue).find(item => item.label === 'hidden')?.description ?? '', /visib/i);
+
+    const withoutArguments = 'a { color: va; }';
+    const completion = complete(withoutArguments, withoutArguments.indexOf('va') + 2).find(item => item.label === 'var()');
+    assert.equal(completion?.snippet, 'var($1)$0');
+    const withArguments = 'a { color: va(--accent); }';
+    const existing = complete(withArguments, withArguments.indexOf('va') + 2).find(item => item.label === 'var()');
+    assert.equal(existing?.insertText, 'var');
+    assert.equal(existing?.snippet, undefined);
 });

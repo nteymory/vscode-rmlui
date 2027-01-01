@@ -31,7 +31,7 @@
     "main": "./out/src/extension.js",
     "scripts": {
         "compile": "tsc -p .",
-        "test": "npm run compile && node --test out/test/*.test.js",
+        "test": "tsc -p tsconfig.test.json && vitest run",
         "test:host": "npm run compile && node out/test/run-host.js",
         "vscode:prepublish": "npm run compile"
     },
@@ -114,8 +114,9 @@
         }
     },
     "devDependencies": {
-        "@types/node": "16.18.126",
+        "@types/node": "22.20.8",
         "@types/vscode": "1.80.0",
-        "typescript": "7.1.2"
+        "typescript": "7.1.2",
+        "vitest": "5.1.2"
     }
 }

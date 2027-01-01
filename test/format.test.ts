@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import { format, type FormattingEdit } from '../src/format';
 
 const spaces = {tabSize: 2, insertSpaces: true};

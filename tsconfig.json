@@ -10,5 +10,5 @@
         "types": ["node", "vscode"],
         "noEmitOnError": true
     },
-    "include": ["src/**/*.ts", "test/**/*.ts"]
+    "include": ["src/**/*.ts", "test/host.ts", "test/run-host.ts"]
 }

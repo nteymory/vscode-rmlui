@@ -31,18 +31,19 @@ The catalog was checked against the [RmlUi 6.3 source tag](https://github.com/mi
 
 The editor does static checks. Rendering, application bindings, plugin behavior, cross-file variable resolution, and complete validation of complex property or selector syntax are handled by your RmlUi application. Formatting cannot see whitespace rules from external style sheets. Large buffers above 500,000 UTF-16 code units keep syntax highlighting while the local editor providers pause.
 
-For RCSS properties registered by your application's C++ code, list the property or shorthand names in workspace settings. Ordinary `--variables` are already recognized. You can also disable RCSS warnings here:
+For RCSS properties registered by your application's C++ code, list the property or shorthand names in workspace settings. Ordinary `--variables` are already recognized.
 
 ```json
 {
-    "rmlui.rcss.customProperties": ["game-accent", "hud-spacing"],
-    "rmlui.diagnostics.enabled": false
+    "rmlui.rcss.customProperties": ["game-accent", "hud-spacing"]
 }
 ```
 
+To disable all RCSS warnings for a workspace, set `rmlui.diagnostics.enabled` to `false`.
+
 ## Develop and package
 
-Use Node.js 22 or newer and desktop VS Code. From a fresh checkout:
+Use desktop VS Code and Node.js 22.12 or later on a supported even-numbered release. From a fresh checkout:
 
 ```sh
 npm ci
@@ -50,7 +51,7 @@ npm test
 npm run test:host
 ```
 
-The host check starts a separate VS Code profile and creates disposable sample files. Make sure `code` is on your PATH, or set `RMLUI_VSCODE_PATH` to the VS Code executable. Run `npm run compile` after source edits. The extension uses TypeScript 7 and has no runtime npm dependencies.
+`npm test` type-checks and runs the unit suite with Vitest. The host check starts a separate VS Code profile and creates disposable sample files. Make sure `code` is on your PATH, or set `RMLUI_VSCODE_PATH` to the VS Code executable. Run `npm run compile` after source edits. The extension uses TypeScript 7 and has no runtime npm dependencies.
 
 Build and install a local VSIX:
 

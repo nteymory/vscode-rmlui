@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { test } from 'vitest';
 import snippets from '../snippets/rcss.json';
 
 test('RCSS snippets use the registered source descriptor for each at-rule', () => {
