@@ -4,6 +4,8 @@
 artifacts/**
 test/**
 verify/**
+out/test/**
+out/snippets/**
 src/**
 data/**
 node_modules/**

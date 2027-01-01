@@ -4,7 +4,7 @@ Edit RmlUi 6.3 documents (`.rml`) and style sheets (`.rcss`) in dedicated **RML*
 
 ## Get started
 
-Install the extension, then open a `.rml` or `.rcss` file. In a blank RML file, type `rml-document` and accept the snippet to create a document with a linked style sheet. In RCSS, try `display:` and trigger suggestions. Hover a property, value, element, or binding for details and a link to the relevant documentation.
+Install the extension, then open a `.rml` or `.rcss` file. In a blank RML file, type `rml-document` and accept the snippet to create a document with a linked style sheet. In RCSS, try `.menu { display: flez; }` and use Quick Fix on `flez` to replace it with `flex`. Trigger suggestions after `display:` inside a rule to see the supported values. Hover a property, value, element, or binding for details and a link to the relevant documentation.
 
 If a file still says HTML or CSS in the status bar, check your user and workspace `files.associations` settings for an older mapping. Remove that mapping or set it to the dedicated mode:
 

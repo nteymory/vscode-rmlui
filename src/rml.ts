@@ -128,7 +128,7 @@ function readTag(text: string, start: number): TagToken {
         }
 
         const attribute: AttributeToken = {
-            name: attributeName.toLowerCase(),
+            name: attributeName,
             start: position,
             end: position + attributeName.length
         };
@@ -354,16 +354,17 @@ function attributeSuggestions(
     const candidates = new Map([...familyCandidates(text, prefix, attributes), ...attributes]
         .map(attribute => [attribute.name, attribute]));
     const suggestions = [...candidates.values()]
-        .filter(attribute => attribute.name.toLowerCase().startsWith(prefix) && !existing.has(attribute.name.toLowerCase()))
+        .filter(attribute => attribute.name.toLowerCase().startsWith(prefix) && !existing.has(attribute.name))
         .map(attribute => asItem(attribute, 'attribute', start, end));
 
     for (const pattern of attributePatterns) {
         const placeholder = placeholderNames.get(pattern.name);
         const base = pattern.name.slice(0, -1);
         if (!placeholder || (!base.startsWith(prefix) && !prefix.startsWith(base))) continue;
-        const typedSuffix = active?.name.startsWith(base) ? text.slice(start + base.length, end) : '';
+        const matchesFamily = active?.name.slice(0, base.length).toLowerCase() === base;
+        const typedSuffix = matchesFamily ? text.slice(start + base.length, end) : '';
         const suffix = typedSuffix || placeholder;
-        if (existing.has((base + suffix).toLowerCase())) continue;
+        if (existing.has(base + suffix)) continue;
         const snippet = base + '${1:' + suffix + '}' + (active?.value ? '$0' : '="$0"');
         suggestions.push(asItem(pattern, 'attribute', start, end, { snippet, filterText: base + suffix }));
     }

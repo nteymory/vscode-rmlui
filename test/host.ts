@@ -1,36 +1,38 @@
-'use strict';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
 
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vscode = require('vscode');
-
-async function open(name, text) {
-    const file = path.join(process.env.RMLUI_TEST_WORKSPACE, name);
+async function open(name: string, text: string): Promise<vscode.TextDocument> {
+    const workspace = process.env.RMLUI_TEST_WORKSPACE;
+    assert.ok(workspace, 'Run the host checks with npm run test:host.');
+    const file = path.join(workspace, name);
     fs.writeFileSync(file, text, 'utf8');
     return vscode.workspace.openTextDocument(file);
 }
 
-function at(document, token, advance = 0) {
+function at(document: vscode.TextDocument, token: string, advance = 0): vscode.Position {
     const start = document.getText().indexOf(token);
     assert.ok(start >= 0, token);
     return document.positionAt(start + advance);
 }
 
-function completions(document, token, advance = 0) {
-    return vscode.commands.executeCommand('vscode.executeCompletionItemProvider',
-        document.uri, at(document, token, advance));
+async function completions(document: vscode.TextDocument, token: string, advance = 0): Promise<vscode.CompletionList> {
+    const items = await vscode.commands.executeCommand<vscode.CompletionList>(
+        'vscode.executeCompletionItemProvider', document.uri, at(document, token, advance));
+    assert.ok(items, 'The VS Code completion command should return a list.');
+    return items;
 }
 
-function label(item) {
+function label(item: vscode.CompletionItem): string {
     return typeof item.label === 'string' ? item.label : item.label.label;
 }
 
-function warnings(document) {
+function warnings(document: vscode.TextDocument): vscode.Diagnostic[] {
     return vscode.languages.getDiagnostics(document.uri).filter((entry) => entry.source === 'RmlUi 6.3');
 }
 
-async function eventually(predicate, description) {
+async function eventually(predicate: () => boolean, description: string): Promise<void> {
     for (let attempt = 0; attempt < 100; attempt++) {
         if (predicate()) return;
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -38,7 +40,7 @@ async function eventually(predicate, description) {
     assert.fail(description);
 }
 
-async function run() {
+export async function run(): Promise<void> {
     const style = await open('menu.rcss', '.menu { display: flex;\n grid-template-columns: 1fr;\n opacity: var(--fade);\n}\n');
     const markup = await open('menu.rml', [
         '<rml>',
@@ -59,15 +61,17 @@ async function run() {
 
     const extension = vscode.extensions.getExtension('nteymory.rmlui');
     assert.ok(extension);
-    await extension.activate();
-    assert.equal(vscode.workspace.getConfiguration('emmet').get('includeLanguages').rml, 'html');
+    await vscode.window.showTextDocument(style);
+    await eventually(() => extension.isActive, 'Opening a style sheet should activate the extension.');
+    assert.equal(vscode.workspace.getConfiguration('emmet').get<Record<string, string>>('includeLanguages')?.rml, 'html');
 
-    const binding = await vscode.commands.executeCommand('vscode.executeHoverProvider',
+    const binding = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider',
         markup.uri, at(markup, 'data-event-click', 8));
-    assert.ok(binding.some((hover) => hover.contents.some((entry) => /event/i.test(entry.value ?? entry))));
-    const links = await vscode.commands.executeCommand('vscode.executeLinkProvider', markup.uri);
+    assert.ok(binding.some((hover) => hover.contents.some((entry) =>
+        /event/i.test(typeof entry === 'string' ? entry : entry.value))));
+    const links = await vscode.commands.executeCommand<vscode.DocumentLink[]>('vscode.executeLinkProvider', markup.uri);
     assert.ok(links.some((link) => link.target?.toString() === style.uri.toString()));
-    const symbols = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', markup.uri);
+    const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', markup.uri);
     assert.ok(symbols.some((symbol) => symbol.name === 'rml'));
 
     const draft = await open('draft.rml', '<rml><body><div data-cla></div></body></rml>');
@@ -93,6 +97,23 @@ async function run() {
     const escapedSuggestions = await completions(escaped, 'height:', 3);
     assert.ok(escapedSuggestions.items.some((item) => label(item) === 'height'));
 
+    const descriptors = await open('descriptors.rml', [
+        '<rml><head><style>',
+        '@font-face { src: font.ttf; font-style: oblique; }',
+        '@spritesheet icons { src: icons.png; resolution: 3fr; close: 0px 0px 16px 16px; }',
+        '</style></head><body/></rml>',
+    ].join('\n'));
+    await eventually(() => warnings(descriptors).length === 2, 'Expected one font-face and one sprite-sheet warning.');
+    assert.deepEqual(warnings(descriptors).map((warning) => descriptors.getText(warning.range)), ['oblique', '3fr']);
+
+    const separators = await open('separators.rml', '<rml><body style="display:&#32;flex;display&#58;flex;"></body></rml>');
+    for (const [separator, expected] of [['&#32;', 'flex'], ['&#58;', 'display']]) {
+        const within = await completions(separators, separator, 3);
+        assert.ok(!within.items.some((item) => label(item) === expected));
+        const after = await completions(separators, separator, separator.length);
+        assert.ok(after.items.some((item) => label(item) === 'flex'));
+    }
+
     const unquoted = await open('unquoted.rml', '<rml><body style=di/></rml>');
     const unquotedSuggestions = await completions(unquoted, 'style=di', 'style=di'.length);
     const display = unquotedSuggestions.items.find((item) => label(item) === 'display');
@@ -100,7 +121,7 @@ async function run() {
 
     const typo = await open('typo.rcss', '.menu { display: flez; }');
     await eventually(() => warnings(typo).length === 1, 'Expected one misspelled value.');
-    const actions = await vscode.commands.executeCommand('vscode.executeCodeActionProvider',
+    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider',
         typo.uri, warnings(typo)[0].range, 'quickfix');
     const fix = actions.find((action) => action.title === 'Replace with flex');
     assert.ok(fix?.edit);
@@ -124,11 +145,9 @@ async function run() {
     await eventually(() => warnings(markup).length === 0, 'Warnings should clear after changing language mode.');
 
     const unformatted = await open('format.rcss', '.menu {\ndisplay: flex;\n}\n');
-    const formatting = await vscode.commands.executeCommand('vscode.executeFormatDocumentProvider',
+    const formatting = await vscode.commands.executeCommand<vscode.TextEdit[]>('vscode.executeFormatDocumentProvider',
         unformatted.uri, { insertSpaces: true, tabSize: 2 });
     assert.ok(formatting.some((item) => item.newText === '  '));
 
     console.log(`VS Code ${vscode.version}: language isolation, completion, hover, links, outline, inline and standalone diagnostics, settings, and formatting passed.`);
 }
-
-module.exports = { run };

@@ -1,8 +1,6 @@
-'use strict';
-
-const assert = require('node:assert/strict');
-const test = require('node:test');
-const { decodeRmlEntities } = require('../out/src/rml-entities');
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { decodeRmlEntities } from '../src/rml-entities';
 
 test('decodes supported 6.3 entities with original UTF-16 boundaries', () => {
     const source = '&lt;&gt;&amp;&quot;&#x1f680;&#102;lex &nbsp; &apos; &#0;';

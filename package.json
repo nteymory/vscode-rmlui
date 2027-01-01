@@ -31,8 +31,8 @@
     "main": "./out/src/extension.js",
     "scripts": {
         "compile": "tsc -p .",
-        "test": "npm run compile && node --test test/*.test.js",
-        "test:host": "npm run compile && node test/run-host.cjs",
+        "test": "npm run compile && node --test out/test/*.test.js",
+        "test:host": "npm run compile && node out/test/run-host.js",
         "vscode:prepublish": "npm run compile"
     },
     "contributes": {

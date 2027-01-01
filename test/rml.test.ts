@@ -1,28 +1,27 @@
-'use strict';
-
-const assert = require('node:assert/strict');
-const test = require('node:test');
-const {
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
     getInlineRcss,
     getInlineRcssRegions,
     getRmlCompletions,
     getRmlHover,
     getRmlLinks,
     getRmlSymbols
-} = require('../out/src/rml');
+} from '../src/rml';
 
-function atCursor(marked, provider) {
+function atCursor<T>(marked: string, provider: (text: string, offset: number) => T): T {
     const offset = marked.indexOf('¦');
     assert.ok(offset >= 0);
     return provider(marked.slice(0, offset) + marked.slice(offset + 1), offset);
 }
 
-function completions(marked) {
+function completions(marked: string) {
     return atCursor(marked, getRmlCompletions);
 }
 
 test('RML tag completion replaces the whole partial name and closes the current element', () => {
     const item = completions('<rml><body><prog¦ger/></body></rml>').find(entry => entry.label === 'progress');
+    assert.ok(item);
     assert.deepEqual([item.start, item.end], [12, 19]);
     assert.equal(completions('<rml><handle/><body></¦')[0].insertText, 'body>');
     assert.equal(completions('<rml><body></bo¦dy></rml>')[0].insertText, 'body');
@@ -43,13 +42,13 @@ test('binding families have snippets, concrete suffixes and hover for custom nam
     const classes = completions('<p class="danger selected"/><span data-class-da¦/>');
     assert.ok(classes.some(item => item.label === 'data-class-danger'));
     const pattern = classes.find(item => item.label === 'data-class-*');
-    assert.equal(pattern.snippet, 'data-class-${1:da}="$0"');
-    assert.equal(pattern.filterText, 'data-class-da');
+    assert.equal(pattern?.snippet, 'data-class-${1:da}="$0"');
+    assert.equal(pattern?.filterText, 'data-class-da');
     const assigned = completions('<p data-alias-na¦me="source"/>').find(item => item.label === 'data-alias-*');
-    assert.equal(assigned.snippet, 'data-alias-${1:name}$0');
+    assert.equal(assigned?.snippet, 'data-alias-${1:name}$0');
     const insidePrefix = completions('<p data-cl¦ass-modifier="enabled"/>').find(item => item.label === 'data-class-*');
-    assert.equal(insidePrefix.snippet, 'data-class-${1:modifier}$0');
-    assert.equal(insidePrefix.filterText, 'data-class-modifier');
+    assert.equal(insidePrefix?.snippet, 'data-class-${1:modifier}$0');
+    assert.equal(insidePrefix?.filterText, 'data-class-modifier');
     const duplicate = completions('<div data-event-click="foo" data-event-cli¦ck/>');
     assert.ok(duplicate.every(item => !['data-event-click', 'data-event-*'].includes(item.label)));
     assert.ok(completions('<img data-attr-sp¦/>').some(item => item.label === 'data-attr-sprite'));
@@ -58,9 +57,27 @@ test('binding families have snippets, concrete suffixes and hover for custom nam
     for (const name of ['data-attr-custom', 'data-attrif-custom', 'data-class-custom',
         'data-alias-custom', 'data-style-custom', 'data-event-custom-signal']) {
         const hover = atCursor(`<widget ${name.slice(0, 7)}¦${name.slice(7)}='value' />`, getRmlHover);
-        assert.equal(hover.label, name);
-        assert.ok(hover.references.length);
+        assert.equal(hover?.label, name);
+        assert.ok(hover?.references?.length);
     }
+});
+
+test('attribute behavior preserves key and binding modifier case while matching tag and completion prefixes', () => {
+    const text = '<WiDgEt ID="HUD" STYLE="display:grid" data-class-Active="ready"/>';
+    assert.equal(getRmlSymbols(text)[0].name, 'widget');
+    assert.deepEqual(getInlineRcssRegions(text), []);
+    assert.deepEqual(getRmlLinks('<LINK HREF="sheet.rcss"/><SCRIPT SRC="script.lua"/>'), []);
+    assert.equal(atCursor('<PROG¦RESS/>', getRmlHover)?.label, 'progress');
+    assert.equal(atCursor('<widget STYLE¦="display:grid"/>', getRmlHover), null);
+    assert.equal(atCursor('<widget DATA-CLA¦SS-Active="ready"/>', getRmlHover), null);
+    assert.equal(atCursor('<widget data-class-Act¦ive="ready"/>', getRmlHover)?.label, 'data-class-Active');
+
+    const candidates = completions('<div class="active Active"/><div data-class-Active="ready" data-class-ACT¦/>');
+    assert.ok(candidates.some(item => item.label === 'data-class-active'));
+    assert.ok(candidates.every(item => item.label !== 'data-class-Active'));
+
+    const corrected = completions('<div DATA-CLA¦SS-Active="ready"/>').find(item => item.label === 'data-class-*');
+    assert.equal(corrected?.snippet, 'data-class-${1:Active}$0');
 });
 
 test('markup suggestions stay out of comments, raw text, and interpolations', () => {
@@ -74,7 +91,7 @@ test('markup suggestions stay out of comments, raw text, and interpolations', ()
         assert.deepEqual(completions(marked), []);
         assert.equal(atCursor(marked, getRmlHover), null);
     }
-    assert.equal(atCursor('<div>less {{ n < 3 }} <pro¦gress/></div>', getRmlHover).label, 'progress');
+    assert.equal(atCursor('<div>less {{ n < 3 }} <pro¦gress/></div>', getRmlHover)?.label, 'progress');
 });
 
 test('only actual style content is passed to the RCSS editor', () => {
@@ -89,12 +106,12 @@ test('only actual style content is passed to the RCSS editor', () => {
     assert.equal(atCursor('<style>p{}</sty¦le>', getInlineRcss), null);
     assert.equal(atCursor('<p title="style=¦bad"/>', getInlineRcss), null);
     const quoted = atCursor('<p style="color:¦', getInlineRcss);
-    assert.equal(quoted.kind, 'style-attribute');
+    assert.ok(quoted?.kind === 'style-attribute');
     assert.equal(quoted.quoted, true);
     const unquoted = atCursor('<p style=di¦/>', getInlineRcss);
-    assert.equal(unquoted.kind, 'style-attribute');
+    assert.ok(unquoted?.kind === 'style-attribute');
     assert.equal(unquoted.quoted, false);
-    assert.equal(atCursor('<STYLE>p{¦}', getInlineRcss).kind, 'style-element');
+    assert.equal(atCursor('<STYLE>p{¦}', getInlineRcss)?.kind, 'style-element');
 });
 
 test('resource links preserve source ranges and decode supported entities', () => {

@@ -1,12 +1,10 @@
-'use strict';
-
-const assert = require('node:assert/strict');
-const {test} = require('node:test');
-const {format} = require('../out/src/format');
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { format, type FormattingEdit } from '../src/format';
 
 const spaces = {tabSize: 2, insertSpaces: true};
 
-function apply(text, edits) {
+function apply(text: string, edits: readonly FormattingEdit[]): string {
     let position = 0;
     let result = '';
     for (const {start, end, newText} of edits) {
@@ -37,6 +35,31 @@ test('RML formatting preserves mixed content, multiline attributes, raw blocks a
     const expected = `<rml>\n  <body>\n    ${mixed}\n    ${raw}\n    ${cdata}\n${comment}\n    ${preserve}\n  </body>\n</rml>`;
     assert.equal(apply(text, format(text, 'rml', spaces)), expected);
     assert.deepEqual(format(expected, 'rml', spaces), []);
+});
+
+test('RML formatting preserves inline white-space declarations as RmlUi reads them', () => {
+    for (const style of [
+        'style="white-/**/space: pre"',
+        "style='white-sp&#97;ce: pre-wrap'",
+        'style="font-family: &quot;Example&quot;; white-&#47;**&#47;space&#58; pre"',
+        'style="white-\nspace: pre"',
+        'style=white-space:pre',
+    ]) {
+        const subtree = `<div ${style}>\n  <span/>\n </div>`;
+        const text = `<rml>\n${subtree}\n</rml>`;
+        assert.equal(apply(text, format(text, 'rml', spaces)), `<rml>\n  ${subtree}\n</rml>`);
+    }
+    const text = '<rml>\n<div title="white-space: pre" style="display: block">\n<span/>\n</div>\n</rml>';
+    const expected = '<rml>\n  <div title="white-space: pre" style="display: block">\n    <span/>\n  </div>\n</rml>';
+    assert.equal(apply(text, format(text, 'rml', spaces)), expected);
+});
+
+test('RML formatting preserves nonbreaking spaces as significant element text', () => {
+    for (const attributes of ['', ' style="white-space&#58;pre"']) {
+        const subtree = `<div${attributes}>\n<span/>\n\u00a0\n   <span/>\n </div>`;
+        const text = `<rml>\n${subtree}\n</rml>`;
+        assert.equal(apply(text, format(text, 'rml', spaces)), `<rml>\n  ${subtree}\n</rml>`);
+    }
 });
 
 test('RCSS formatting handles nested at-rules and leaves comments and continued values intact', () => {

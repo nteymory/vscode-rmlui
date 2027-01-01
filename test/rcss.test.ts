@@ -1,15 +1,13 @@
-'use strict';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { complete, hover, diagnose } from '../src/rcss';
 
-const assert = require('node:assert/strict');
-const test = require('node:test');
-const { complete, hover, diagnose } = require('../out/src/rcss');
-
-function cursor(input) {
+function cursor(input: string): [string, number] {
     const offset = input.indexOf('|');
     return [input.slice(0, offset) + input.slice(offset + 1), offset];
 }
 
-function labels(input, options) {
+function labels(input: string, options?: Parameters<typeof complete>[2]): string[] {
     return complete(...cursor(input), options).map(item => item.label);
 }
 
@@ -25,21 +23,21 @@ test('completes whole property and value tokens at the cursor with exact ranges'
 });
 
 test('gives hover docs for RCSS properties, keywords, functions and directives', () => {
-    assert.match(hover(...cursor('button { deco|rator: none; }')).description, /decorator/i);
-    assert.match(hover(...cursor('button { nav-up: AU|TO; }')).description, /nearest/i);
-    assert.match(hover(...cursor('button { decorator: im|age(sprite); }')).description, /image/i);
-    assert.match(hover(...cursor('@spr|itesheet icons { src: icons.png; }')).description, /sprite/i);
+    assert.match(hover(...cursor('button { deco|rator: none; }'))?.description ?? '', /decorator/i);
+    assert.match(hover(...cursor('button { nav-up: AU|TO; }'))?.description ?? '', /nearest/i);
+    assert.match(hover(...cursor('button { decorator: im|age(sprite); }'))?.description ?? '', /image/i);
+    assert.match(hover(...cursor('@spr|itesheet icons { src: icons.png; }'))?.description ?? '', /sprite/i);
 });
 
 test('preserves the case of native functions and user-defined names in hover', () => {
-    assert.equal(hover(...cursor('button { transform: translate|X(10px); }')).label, 'translateX()');
-    assert.equal(hover(...cursor('button { transform: rotate|Y (0deg); }')).label, 'rotateY()');
+    assert.equal(hover(...cursor('button { transform: translate|X(10px); }'))?.label, 'translateX()');
+    assert.equal(hover(...cursor('button { transform: rotate|Y (0deg); }'))?.label, 'rotateY()');
     assert.equal(hover(...cursor('button { transform: translate|x(10px); }')), undefined);
     const sheet = '@decorator GoldIcon : image { image-src: item.png; } @keyframes Fade { to { opacity: 0; } } ';
-    assert.equal(hover(...cursor(sheet + 'button { decorator: Gold|Icon; }')).label, 'GoldIcon');
-    assert.equal(hover(...cursor(sheet + 'button { animation: 1s Fa|de; }')).label, 'Fade');
+    assert.equal(hover(...cursor(sheet + 'button { decorator: Gold|Icon; }'))?.label, 'GoldIcon');
+    assert.equal(hover(...cursor(sheet + 'button { animation: 1s Fa|de; }'))?.label, 'Fade');
     assert.equal(hover(...cursor(sheet + 'button { decorator: gold|icon; }')), undefined);
-    assert.equal(hover(...cursor('body { --Big: 1; } button { opacity: var(--B|ig); }')).label, '--Big');
+    assert.equal(hover(...cursor('body { --Big: 1; } button { opacity: var(--B|ig); }'))?.label, '--Big');
 });
 
 test('respects scopes even around quoted delimiters and comments', () => {
@@ -96,10 +94,45 @@ test('validates comment-split tokens without offering to delete their comments',
     ]);
 });
 
+test('does not replace one fragment of a word split by a comment', () => {
+    assert.deepEqual(labels('a { display: fl|/*keep*/ex; }'), []);
+    assert.deepEqual(labels('a { display: fl/*keep*/|ex; }'), []);
+    assert.deepEqual(labels('a { display: fl/*keep*//*also keep*/|ex; }'), []);
+    assert.deepEqual(labels('a { dis|/*keep*/play: flex; }'), []);
+    assert.deepEqual(labels('a { dis/*keep*/|play: flex; }'), []);
+    assert.deepEqual(labels('@medi|/**/a (min-width: 20px) {}'), []);
+    assert.deepEqual(labels('a { display: fl|/*keep*/; }'), ['flow-root', 'flex']);
+    assert.deepEqual(labels('a { display: /*keep*/fl|; }'), ['flow-root', 'flex']);
+});
+
+test('reads joined at-rule names and leaves interior comments out of quick fixes', () => {
+    const sheet = '@medi/**/a (min-width: 20px) { a { display: grid; } } @med/**/is (min-width: 20px) {}';
+    const diagnostics = diagnose(sheet);
+    assert.deepEqual(diagnostics.map(item => [item.code, sheet.slice(item.start, item.end), item.suggestion]), [
+        ['invalid-value', 'grid', undefined],
+        ['unknown-at-rule', '@med/**/is', undefined]
+    ]);
+    assert.ok(labels('@medi/**/a (min-width: 20px) { a { dis| } }').includes('display'));
+});
+
+test('checks font-face descriptors and reserved spritesheet names in their own catalog', () => {
+    const sheet = [
+        '@font-face { src: font.ttf; font-styl: bogus; font-style: oblique; }',
+        '@spritesheet icons { src: icons.png; resolution: 3fr; alert-icon: 0px 0px 2px 2px; }',
+        '@decorator external : project-defined { project-name: true; }'
+    ].join('\n');
+    assert.deepEqual(diagnose(sheet).map(item => [item.code, sheet.slice(item.start, item.end), item.suggestion]), [
+        ['unknown-property', 'font-styl', 'font-style'],
+        ['invalid-value', 'oblique', undefined],
+        ['invalid-value', '3fr', undefined]
+    ]);
+    assert.deepEqual(diagnose('@font-face { src: font.ttf; font-style: italic; } @spritesheet icons { src: icons.png; resolution: 2x; }'), []);
+});
+
 test('handles inline style mode and project-defined native properties', () => {
     const options = { inline: true, customProperties: ['glow-strength'] };
     assert.deepEqual(labels('glow-st|', options), ['glow-strength']);
-    assert.equal(hover(...cursor('glow-str|ength: 1;'), options).label, 'glow-strength');
+    assert.equal(hover(...cursor('glow-str|ength: 1;'), options)?.label, 'glow-strength');
     assert.deepEqual(diagnose('glow-strength: 1; nav-up: auto', options), []);
     assert.deepEqual(diagnose('glow-strength: 1; nav-up: auto', { inline: true }).map(item => item.code), ['unknown-property']);
     assert.deepEqual(diagnose('glow-strength: 1; nav-up: auto'), []);
@@ -124,5 +157,5 @@ test('scans generated identifiers and quoted values without expensive backtracki
     const text = `div.${identifier} (x) { decorator: text("${quoted}"); nav-down: auto; }`;
     assert.deepEqual(complete(text, text.indexOf(' (x)') + 1), []);
     assert.deepEqual(diagnose(text), []);
-    assert.equal(hover(text, text.indexOf('nav-down') + 3).label, 'nav-down');
+    assert.equal(hover(text, text.indexOf('nav-down') + 3)?.label, 'nav-down');
 });

@@ -104,9 +104,12 @@ function provideCompletionItems(document: vscode.TextDocument, position: vscode.
         ? rcss.complete(style.text, style.fromDocument(offset), style.options)
         : rml.getRmlCompletions(text, offset);
 
-    return items.map((item) => {
+    return items.flatMap((item) => {
+        const target = range(document, style?.toDocument(item.start) ?? item.start, style?.toDocument(item.end) ?? item.end);
+        if (!target.isSingleLine || !target.contains(position)) return [];
+
         const completion = new vscode.CompletionItem(item.label, completionKinds[item.kind]);
-        completion.range = range(document, style?.toDocument(item.start) ?? item.start, style?.toDocument(item.end) ?? item.end);
+        completion.range = target;
         completion.filterText = item.filterText;
         if (item.snippet) {
             completion.insertText = new vscode.SnippetString(item.snippet);
@@ -115,7 +118,7 @@ function provideCompletionItems(document: vscode.TextDocument, position: vscode.
                 ? item.insertText.trimEnd() : item.insertText;
         }
         completion.documentation = documentation(item);
-        return completion;
+        return [completion];
     });
 }
 

@@ -1,8 +1,11 @@
+import { decodeRmlEntities } from './rml-entities';
+
 const rawRmlEnd = new Map([
     ['script', /<\s*\/\s*script\s*>/gi],
     ['style', /<\s*\/\s*style\s*>/gi],
 ]);
 const whitespaceRmlElements = new Set(['p', 'pre', 'span', 'textarea']);
+const whitespaceRmlAttributes = new Set(['xml:space', 'data-for', 'data-style-white-space']);
 
 export interface FormattingOptions {
     tabSize?: number;
@@ -47,6 +50,25 @@ function indentLine(text: string, offset: number, depth: number, unit: string): 
     return undefined;
 }
 
+function preservesRmlWhitespace(attributes: string): boolean {
+    const attribute = /([^\s='"<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s<>]+)))?/g;
+    for (const [, name, doubleQuoted, singleQuoted, unquoted] of attributes.matchAll(attribute)) {
+        const key = name.toLowerCase();
+        if (whitespaceRmlAttributes.has(key)) {
+            return true;
+        }
+        if (key === 'style') {
+            const style = decodeRmlEntities(doubleQuoted ?? singleQuoted ?? unquoted ?? '').text;
+            // The RCSS character reader drops comments and LF before parsing property names.
+            const normalized = style.replace(/\/\*[\s\S]*?(?:\*\/|$)|\n/g, '');
+            if (/\bwhite-space[ \t\r]*:/i.test(normalized)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 function formatRml(text: string, unit: string): FormattingEdit[] {
     const root: RmlNode = {tag: '', depth: 0, parent: null, preserve: false};
     const nodes = [root];
@@ -61,7 +83,7 @@ function formatRml(text: string, unit: string): FormattingEdit[] {
         markupStart.lastIndex = cursor;
         const start = markupStart.exec(text);
         const opening = start?.index ?? text.length;
-        if (/\S/.test(text.slice(cursor, opening))) {
+        if (/[^ \t\r\n]/.test(text.slice(cursor, opening))) {
             current.preserve = true;
         }
         if (!start) {
@@ -115,8 +137,7 @@ function formatRml(text: string, unit: string): FormattingEdit[] {
             continue;
         }
 
-        const preserve = whitespaceRmlElements.has(tag)
-            || /(?:^|\s)(?:xml:space|data-for|data-style-white-space)\s*=|\bwhite-space\s*:/i.test(attributes);
+        const preserve = whitespaceRmlElements.has(tag) || preservesRmlWhitespace(attributes);
         current = {tag, depth: current.depth + 1, parent: current, preserve};
         nodes.push(current);
     }

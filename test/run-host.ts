@@ -1,20 +1,21 @@
-'use strict';
+import { spawnSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
-const { spawnSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..', '..');
 const scratchRoot = process.env.CODEX_BUILD_OUT ?? root;
 fs.mkdirSync(scratchRoot, { recursive: true });
 
-function findCode() {
+function findCode(): string {
     if (process.env.RMLUI_VSCODE_PATH) return process.env.RMLUI_VSCODE_PATH;
     if (process.platform !== 'win32') return 'code';
     const result = spawnSync('where.exe', ['code.cmd'], { encoding: 'utf8' });
-    const launcher = result.stdout?.trim().split(/\r?\n/)[0];
-    if (!launcher) throw new Error('Set RMLUI_VSCODE_PATH to the path to Code.exe.');
-    return path.resolve(path.dirname(launcher), '..', 'Code.exe');
+    const executable = result.stdout?.trim().split(/\r?\n/)
+        .filter(Boolean)
+        .map((launcher) => path.resolve(path.dirname(launcher), '..', 'Code.exe'))
+        .find((candidate) => fs.existsSync(candidate));
+    if (!executable) throw new Error('Set RMLUI_VSCODE_PATH to the path to Code.exe.');
+    return executable;
 }
 
 const directory = fs.mkdtempSync(path.join(scratchRoot, '.rmlui-host-'));
@@ -30,7 +31,7 @@ try {
         '--user-data-dir', path.join(directory, 'profile'),
         '--extensions-dir', path.join(directory, 'extensions'),
         '--extensionDevelopmentPath=' + (process.env.RMLUI_EXTENSION_PATH ?? root),
-        '--extensionTestsPath=' + path.join(__dirname, 'host.cjs'),
+        '--extensionTestsPath=' + path.join(__dirname, 'host.js'),
         workspace,
     ];
     const result = spawnSync(findCode(), args, {
@@ -42,7 +43,10 @@ try {
     });
     if (result.error) throw result.error;
     if (result.status === 0) {
-        console.log(result.stdout.split(/\r?\n/).find((line) => line.startsWith('VS Code ')) ?? '');
+        const proof = result.stdout.split(/\r?\n/).find((line) =>
+            /^VS Code [\d.]+: language isolation, .+ passed\.$/.test(line));
+        if (!proof) throw new Error('VS Code exited before the RmlUi host checks reported success.');
+        console.log(proof);
     } else {
         process.stdout.write(result.stdout);
         process.stderr.write(result.stderr);
