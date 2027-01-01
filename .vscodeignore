@@ -15,7 +15,6 @@ data/**
 node_modules/**
 package-lock.json
 tsconfig.json
-tsconfig.test.json
 vitest.config.mts
 .gitignore
 **/*.vsix

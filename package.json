@@ -31,7 +31,7 @@
     "main": "./out/src/extension.js",
     "scripts": {
         "compile": "tsc -p .",
-        "test": "tsc -p tsconfig.test.json && vitest run",
+        "test": "tsc -p test && vitest run",
         "test:host": "npm run compile && node out/test/run-host.js",
         "vscode:prepublish": "npm run compile"
     },

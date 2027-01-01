@@ -1,9 +1,9 @@
 {
-    "extends": "./tsconfig.json",
+    "extends": "../tsconfig.json",
     "compilerOptions": {
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "noEmit": true
     },
-    "include": ["test/**/*.test.ts", "vitest.config.mts"]
+    "include": ["**/*.test.ts", "../vitest.config.mts"]
 }
