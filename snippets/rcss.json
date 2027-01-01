@@ -12,8 +12,8 @@
     "RCSS decorator": {
         "prefix": "rcss-decorator",
         "body": [
-            "@decorator ${1:icon} : ${2:image} {",
-            "\tsrc: ${3:icon.png};",
+            "@decorator ${1:icon} : image {",
+            "\timage-src: ${2:icon.png};",
             "}"
         ],
         "description": "Define a reusable RmlUi decorator"

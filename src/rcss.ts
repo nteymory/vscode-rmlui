@@ -17,6 +17,7 @@ interface Entry {
     values?: readonly Entry[];
     valueType?: string;
     insertText?: string;
+    caseSensitive?: boolean;
 }
 
 interface RcssOptions {
@@ -47,6 +48,7 @@ interface Statement extends TextRange {
     container: string;
     colon: number;
     boundary: Boundary;
+    comments?: readonly TextRange[];
 }
 
 interface Group {
@@ -71,6 +73,7 @@ interface CompletionContext {
     kind: ItemKind;
     token: Token;
     entries: readonly Entry[];
+    functionCall?: boolean;
 }
 
 const properties: readonly Entry[] = data.properties;
@@ -100,7 +103,8 @@ const variables = {
 const customVariable = (name: string): Entry => ({
     name,
     description: 'Custom RCSS property declared in this stylesheet.',
-    references: variables.references
+    references: variables.references,
+    caseSensitive: true
 });
 
 function trimmed(text: string, start: number, end: number): TextRange {
@@ -165,13 +169,15 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
     let colon = -1;
     let firstContent = -1;
     let previousComment = 0;
+    let comments: TextRange[] | undefined;
     let cursor: ScanResult['cursor'] | undefined;
 
     function finish(end: number, boundary: Boundary): void {
-        spans.push({ container: blocks[blocks.length - 1], start, end, colon, boundary });
+        spans.push({ container: blocks[blocks.length - 1], start, end, colon, boundary, comments });
         start = end + 1;
         colon = -1;
         firstContent = -1;
+        comments = undefined;
     }
 
     for (let index = 0; index < text.length; index++) {
@@ -188,7 +194,10 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
             if (comment) {
                 const closing = text.indexOf('*/', index + 2);
                 end = closing === -1 ? -1 : closing + 2;
-                previousComment = maskComment(text, chunks, previousComment, index, end);
+                const commentEnd = end === -1 ? text.length : end;
+                (comments ??= []).push({ start: index, end: commentEnd });
+                chunks.push(text.slice(previousComment, index), ' '.repeat(commentEnd - index));
+                previousComment = commentEnd;
             } else {
                 end = first === '\\' ? Math.min(index + 2, text.length) : quoteEnd(text, index);
             }
@@ -236,12 +245,6 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
     return { text: chunks.join(''), spans, atNames, cursor: cursor || { group: groups.at(-1) } };
 }
 
-function maskComment(text: string, chunks: string[], previousComment: number, start: number, end: number): number {
-    end = end === -1 ? text.length : end;
-    chunks.push(text.slice(previousComment, start), ' '.repeat(end - start));
-    return end;
-}
-
 function configuredProperties(options: RcssOptions): Entry[] {
     return (options.customProperties || [])
         .filter(name => typeof name === 'string' && /^[\w-]+$/.test(name) && !propertyNames.has(name))
@@ -267,11 +270,13 @@ function declaredVariables(parsed: ScanResult): Entry[] {
     return [...names].map(customVariable);
 }
 
-function valueEntries(property: Entry | undefined, parsed: ScanResult, textAfterToken: string, includeVariables: boolean): readonly Entry[] {
+function valueEntries(property: Entry | undefined, parsed: ScanResult, functionCall: boolean, includeVariables: boolean): readonly Entry[] {
     let entries = property?.values || [];
     const names = parsed.atNames.get(property?.name === 'decorator' ? '@decorator' : '@keyframes');
     if (names && property && ['decorator', 'animation'].includes(property.name)) {
-        entries = entries.concat([...names].map(name => ({ name, description: 'Named RCSS definition in this stylesheet.' })));
+        entries = entries.concat([...names].map(name => ({
+            name, description: 'Named RCSS definition in this stylesheet.', caseSensitive: true
+        })));
     }
     if (includeVariables && !entries.some(entry => entry.name === 'var()')) {
         entries = entries.concat(variables);
@@ -279,7 +284,7 @@ function valueEntries(property: Entry | undefined, parsed: ScanResult, textAfter
     return entries.map(value => ({
         ...value,
         references: value.references || property?.references,
-        insertText: value.name.endsWith('()') && /^\(/.test(textAfterToken) ? value.name.slice(0, -2) : value.name
+        insertText: value.name.endsWith('()') && functionCall ? value.name.slice(0, -2) : value.name
     }));
 }
 
@@ -369,7 +374,8 @@ function declarationContext(
     }
     const token = word(text, offset, { ...span, start: span.colon + 1 });
     const includeVariables = span.container === 'declarations';
-    return { kind: 'value', token, entries: valueEntries(property, parsed, text.slice(token.end, token.end + 1), includeVariables) };
+    const functionCall = text.slice(token.end, span.end).trimStart().startsWith('(');
+    return { kind: 'value', token, entries: valueEntries(property, parsed, functionCall, includeVariables), functionCall };
 }
 
 function result(entry: Entry, token: Token, kind: ItemKind): RcssItem {
@@ -394,10 +400,11 @@ export function hover(text: string, offset: number, options: RcssOptions = {}): 
     if (!selection || !selection.token.value) {
         return;
     }
-    const { kind, token, entries } = selection;
-    const matchToken = kind === 'value' && !token.value.startsWith('--') ? token.value.toLowerCase() : token.value;
-    const entry = entries.find(entry => entry.name === matchToken
-        || entry.name === matchToken + '()' && text[token.end] === '(');
+    const { kind, token, entries, functionCall } = selection;
+    const spelling = functionCall ? token.value + '()' : token.value;
+    const entry = entries.find(entry => entry.name === spelling)
+        ?? (kind === 'value' && !functionCall
+            ? entries.find(entry => !entry.caseSensitive && entry.name === spelling.toLowerCase()) : undefined);
     return entry && result(entry, token, kind);
 }
 
@@ -469,6 +476,18 @@ function validateValue(property: Entry | undefined, raw: string): { expected: st
     }
 }
 
+function diagnosticText(text: string, range: TextRange, comments: readonly TextRange[] = []): string {
+    let result = '';
+    let cursor = range.start;
+    for (const comment of comments) {
+        if (comment.start >= cursor && comment.end <= range.end) {
+            result += text.slice(cursor, comment.start);
+            cursor = comment.end;
+        }
+    }
+    return result + text.slice(cursor, range.end);
+}
+
 export function diagnose(text: string, options: RcssOptions = {}): RcssDiagnostic[] {
     const parsed = scan(text, options.inline);
     const diagnostics: RcssDiagnostic[] = [];
@@ -487,23 +506,24 @@ export function diagnose(text: string, options: RcssOptions = {}): RcssDiagnosti
             }
         } else if (span.container === 'declarations' && span.colon >= 0) {
             const range = trimmed(parsed.text, span.start, span.colon);
-            const name = parsed.text.slice(range.start, range.end);
+            const name = diagnosticText(text, range, span.comments);
             if (!/^[\w-]+$/.test(name) || name.startsWith('--')) {
                 continue;
             }
             const valueRange = trimmed(parsed.text, span.colon + 1, span.end);
-            const value = parsed.text.slice(valueRange.start, valueRange.end);
+            const value = diagnosticText(text, valueRange, span.comments);
             if (!value) {
                 continue;
             }
             const property = propertyNames.get(name);
             if (!property && !configured.some(entry => entry.name === name)) {
-                const suggestion = similarName(name, [...propertyNames.keys()]);
+                const suggestion = name.length === range.end - range.start ? similarName(name, [...propertyNames.keys()]) : undefined;
                 warn('unknown-property', range, `Unknown RCSS property '${name}'.${suggestion ? ' Did you mean ' + suggestion + '?' : ''}`, suggestion);
             } else {
                 const invalid = validateValue(property, value);
                 if (invalid) {
-                    warn('invalid-value', valueRange, `'${name}' expects ${invalid.expected.join(', ')} in RmlUi 6.3.`, invalid.suggestion);
+                    const suggestion = value.length === valueRange.end - valueRange.start ? invalid.suggestion : undefined;
+                    warn('invalid-value', valueRange, `'${name}' expects ${invalid.expected.join(', ')} in RmlUi 6.3.`, suggestion);
                 }
             }
         }

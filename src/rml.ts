@@ -1,5 +1,6 @@
 import rmlData from '../data/rml.html-data.json';
 import rcssData from '../data/rcss.css-data.json';
+import { decodeRmlEntities } from './rml-entities';
 
 interface OffsetRange {
     start: number;
@@ -36,9 +37,9 @@ export interface RmlCompletion extends RmlHover {
     snippet?: string;
 }
 
-export interface InlineRcssRegion extends OffsetRange {
-    kind: 'style-element' | 'style-attribute';
-}
+export type InlineRcssRegion = OffsetRange & (
+    { kind: 'style-element' } | { kind: 'style-attribute'; quoted: boolean }
+);
 
 export interface RmlLink extends OffsetRange {
     target: string;
@@ -360,8 +361,9 @@ function attributeSuggestions(
         const placeholder = placeholderNames.get(pattern.name);
         const base = pattern.name.slice(0, -1);
         if (!placeholder || (!base.startsWith(prefix) && !prefix.startsWith(base))) continue;
-        const typedSuffix = prefix.startsWith(base) ? text.slice(start + base.length, end) : '';
+        const typedSuffix = active?.name.startsWith(base) ? text.slice(start + base.length, end) : '';
         const suffix = typedSuffix || placeholder;
+        if (existing.has((base + suffix).toLowerCase())) continue;
         const snippet = base + '${1:' + suffix + '}' + (active?.value ? '$0' : '="$0"');
         suggestions.push(asItem(pattern, 'attribute', start, end, { snippet, filterText: base + suffix }));
     }
@@ -447,7 +449,8 @@ function* inlineRcssRegions(text: string, lastStart?: number): Generator<InlineR
         if (token.kind !== 'tag' || token.closing) continue;
         for (const attribute of token.attributes) {
             if (attribute.name === 'style' && attribute.value) {
-                yield { start: attribute.value.start, end: attribute.value.end, kind: 'style-attribute' };
+                const { start, end, quoted } = attribute.value;
+                yield { start, end, kind: 'style-attribute', quoted };
             }
         }
     }
@@ -465,16 +468,6 @@ export function getInlineRcssRegions(text: string): InlineRcssRegion[] {
     return [...inlineRcssRegions(text)];
 }
 
-function decodeEntities(value: string): string {
-    const named = new Map([['lt', '<'], ['gt', '>'], ['quot', '"'], ['amp', '&'], ['nbsp', '\u00a0']]);
-    return value.replace(/&(lt|gt|quot|amp|nbsp|#[0-9]+|#x[\da-fA-F]+);/g, (entity, name: string) => {
-        const replacement = named.get(name);
-        if (replacement !== undefined) return replacement;
-        const code = name.startsWith('#x') ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
-        return code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : entity;
-    });
-}
-
 const linkAttributes = new Map([['link', 'href'], ['script', 'src'], ['img', 'src']]);
 
 export function getRmlLinks(text: string): RmlLink[] {
@@ -490,7 +483,7 @@ export function getRmlLinks(text: string): RmlLink[] {
         const trimmed = rawPath.trim();
         if (!trimmed) continue;
         const start = value.start + rawPath.indexOf(trimmed);
-        links.push({ start, end: start + trimmed.length, target: decodeEntities(trimmed) });
+        links.push({ start, end: start + trimmed.length, target: decodeRmlEntities(trimmed).text });
     }
     return links;
 }
@@ -506,7 +499,7 @@ export function getRmlSymbols(text: string): RmlSymbol[] {
         }
 
         const id = tag.attributes.find(attribute => attribute.name === 'id')?.value;
-        const idValue = id?.complete && decodeEntities(text.slice(id.start, id.end));
+        const idValue = id?.complete && decodeRmlEntities(text.slice(id.start, id.end)).text;
         const symbol: RmlSymbol = {
             name: idValue ? `${tag.name}#${idValue}` : tag.name,
             detail: '',

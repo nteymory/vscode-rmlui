@@ -31,6 +31,17 @@ test('gives hover docs for RCSS properties, keywords, functions and directives',
     assert.match(hover(...cursor('@spr|itesheet icons { src: icons.png; }')).description, /sprite/i);
 });
 
+test('preserves the case of native functions and user-defined names in hover', () => {
+    assert.equal(hover(...cursor('button { transform: translate|X(10px); }')).label, 'translateX()');
+    assert.equal(hover(...cursor('button { transform: rotate|Y (0deg); }')).label, 'rotateY()');
+    assert.equal(hover(...cursor('button { transform: translate|x(10px); }')), undefined);
+    const sheet = '@decorator GoldIcon : image { image-src: item.png; } @keyframes Fade { to { opacity: 0; } } ';
+    assert.equal(hover(...cursor(sheet + 'button { decorator: Gold|Icon; }')).label, 'GoldIcon');
+    assert.equal(hover(...cursor(sheet + 'button { animation: 1s Fa|de; }')).label, 'Fade');
+    assert.equal(hover(...cursor(sheet + 'button { decorator: gold|icon; }')), undefined);
+    assert.equal(hover(...cursor('body { --Big: 1; } button { opacity: var(--B|ig); }')).label, '--Big');
+});
+
 test('respects scopes even around quoted delimiters and comments', () => {
     assert.deepEqual(labels('button[title="x:y;{}"] { /* ; } */ de| }'), ['decorator']);
     assert.deepEqual(labels('button { decorator: text("x; } de|c"); }'), []);
@@ -53,7 +64,7 @@ test('recognizes RCSS 6.3 declarations in media and keyframes blocks', () => {
 });
 
 test('completes names defined in this stylesheet and variable fallbacks', () => {
-    const sheet = '@decorator gold : image { src: item.png; } @keyframes fade { to { opacity: 0; } }';
+    const sheet = '@decorator gold : image { image-src: item.png; } @keyframes fade { to { opacity: 0; } }';
     assert.deepEqual(labels(sheet + ' button { decorator: go|; }'), ['gold']);
     assert.deepEqual(labels(sheet + ' button { animation: 1s fa|; }'), ['fade']);
     assert.deepEqual(labels('body { --menu: AUTO; } button { nav-down: var(--me|, none); }'), ['--menu']);
@@ -74,6 +85,14 @@ test('only diagnoses unsupported declarations in their own context', () => {
         ['unknown-at-rule', '@supports', undefined],
         ['invalid-value', 'grid', undefined],
         ['unknown-property', 'nav-dwon', 'nav-down']
+    ]);
+});
+
+test('validates comment-split tokens without offering to delete their comments', () => {
+    const text = 'a { dis/* property */play: fl/* value */ex; position: abso/* typo */lue; }';
+    const diagnostics = diagnose(text);
+    assert.deepEqual(diagnostics.map(item => [item.code, text.slice(item.start, item.end), item.suggestion]), [
+        ['invalid-value', 'abso/* typo */lue', undefined]
     ]);
 });
 

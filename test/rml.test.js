@@ -47,6 +47,11 @@ test('binding families have snippets, concrete suffixes and hover for custom nam
     assert.equal(pattern.filterText, 'data-class-da');
     const assigned = completions('<p data-alias-na¦me="source"/>').find(item => item.label === 'data-alias-*');
     assert.equal(assigned.snippet, 'data-alias-${1:name}$0');
+    const insidePrefix = completions('<p data-cl¦ass-modifier="enabled"/>').find(item => item.label === 'data-class-*');
+    assert.equal(insidePrefix.snippet, 'data-class-${1:modifier}$0');
+    assert.equal(insidePrefix.filterText, 'data-class-modifier');
+    const duplicate = completions('<div data-event-click="foo" data-event-cli¦ck/>');
+    assert.ok(duplicate.every(item => !['data-event-click', 'data-event-*'].includes(item.label)));
     assert.ok(completions('<img data-attr-sp¦/>').some(item => item.label === 'data-attr-sprite'));
     assert.ok(completions('<p data-style-image-col¦/>').some(item => item.label === 'data-style-image-color'));
     assert.ok(completions('<button data-event-ch¦/>').some(item => item.label === 'data-event-change'));
@@ -83,7 +88,12 @@ test('only actual style content is passed to the RCSS editor', () => {
     assert.deepEqual(atCursor('<style>¦</style>', getInlineRcss), { start: 7, end: 7, kind: 'style-element' });
     assert.equal(atCursor('<style>p{}</sty¦le>', getInlineRcss), null);
     assert.equal(atCursor('<p title="style=¦bad"/>', getInlineRcss), null);
-    assert.equal(atCursor('<p style="color:¦', getInlineRcss).kind, 'style-attribute');
+    const quoted = atCursor('<p style="color:¦', getInlineRcss);
+    assert.equal(quoted.kind, 'style-attribute');
+    assert.equal(quoted.quoted, true);
+    const unquoted = atCursor('<p style=di¦/>', getInlineRcss);
+    assert.equal(unquoted.kind, 'style-attribute');
+    assert.equal(unquoted.quoted, false);
     assert.equal(atCursor('<STYLE>p{¦}', getInlineRcss).kind, 'style-element');
 });
 

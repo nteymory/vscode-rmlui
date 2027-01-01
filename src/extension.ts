@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as rml from './rml';
 import * as rcss from './rcss';
 import { format } from './format';
+import { decodeRmlEntities } from './rml-entities';
 
 const selector = [{ language: 'rml' }, { language: 'rcss' }];
 const maxDocumentLength = 500_000;
@@ -64,17 +65,24 @@ function rcssOptions(document: vscode.TextDocument, inline: boolean) {
     };
 }
 
+function styleSource(text: string, base: number, options: ReturnType<typeof rcssOptions>, unquoted = false) {
+    const decoded = options.inline ? decodeRmlEntities(text) : undefined;
+    return {
+        text: decoded?.text ?? text,
+        unquoted,
+        options,
+        fromDocument: (offset: number) => decoded?.fromSource(offset - base) ?? offset - base,
+        toDocument: (offset: number) => base + (decoded?.toSource(offset) ?? offset),
+    };
+}
+
 function styleAt(document: vscode.TextDocument, text: string, offset: number) {
-    if (document.languageId === 'rcss') {
-        return { text, base: 0, options: rcssOptions(document, false) };
-    }
+    if (document.languageId === 'rcss') return styleSource(text, 0, rcssOptions(document, false));
     const region = rml.getInlineRcss(text, offset);
     if (region) {
-        return {
-            text: text.slice(region.start, region.end),
-            base: region.start,
-            options: rcssOptions(document, region.kind === 'style-attribute'),
-        };
+        const inline = region.kind === 'style-attribute';
+        return styleSource(text.slice(region.start, region.end), region.start,
+            rcssOptions(document, inline), inline && !region.quoted);
     }
 }
 
@@ -92,19 +100,19 @@ function provideCompletionItems(document: vscode.TextDocument, position: vscode.
     const text = document.getText();
     const offset = document.offsetAt(position);
     const style = styleAt(document, text, offset);
-    const base = style?.base ?? 0;
     const items: readonly Completion[] = style
-        ? rcss.complete(style.text, offset - base, style.options)
+        ? rcss.complete(style.text, style.fromDocument(offset), style.options)
         : rml.getRmlCompletions(text, offset);
 
     return items.map((item) => {
         const completion = new vscode.CompletionItem(item.label, completionKinds[item.kind]);
-        completion.range = range(document, base + item.start, base + item.end);
+        completion.range = range(document, style?.toDocument(item.start) ?? item.start, style?.toDocument(item.end) ?? item.end);
         completion.filterText = item.filterText;
         if (item.snippet) {
             completion.insertText = new vscode.SnippetString(item.snippet);
         } else if (item.insertText !== undefined) {
-            completion.insertText = item.insertText;
+            completion.insertText = style?.unquoted && item.kind === 'property'
+                ? item.insertText.trimEnd() : item.insertText;
         }
         completion.documentation = documentation(item);
         return completion;
@@ -116,22 +124,26 @@ function provideHover(document: vscode.TextDocument, position: vscode.Position) 
     const text = document.getText();
     const offset = document.offsetAt(position);
     const style = styleAt(document, text, offset);
-    const base = style?.base ?? 0;
     const item = style
-        ? rcss.hover(style.text, offset - base, style.options)
+        ? rcss.hover(style.text, style.fromDocument(offset), style.options)
         : rml.getRmlHover(text, offset);
     if (!item) return;
     const title = new vscode.MarkdownString().appendText(item.label);
-    return new vscode.Hover([title, documentation(item)], range(document, base + item.start, base + item.end));
+    return new vscode.Hover([title, documentation(item)],
+        range(document, style?.toDocument(item.start) ?? item.start, style?.toDocument(item.end) ?? item.end));
 }
 
 function analyze(document: vscode.TextDocument) {
     if (!accepts(document) || !configuration(document).get('diagnostics.enabled', true)) return [];
     const text = document.getText();
-    if (document.languageId === 'rcss') return rcss.diagnose(text, rcssOptions(document, false));
-    return rml.getInlineRcssRegions(text).flatMap(({ start, end, kind }) =>
-        rcss.diagnose(text.slice(start, end), rcssOptions(document, kind === 'style-attribute'))
-            .map((item) => ({ ...item, start: item.start + start, end: item.end + start })));
+    const options = rcssOptions(document, false);
+    if (document.languageId === 'rcss') return rcss.diagnose(text, options);
+    return rml.getInlineRcssRegions(text).flatMap(({ start, end, kind }) => {
+        const style = styleSource(text.slice(start, end), start, { ...options, inline: kind === 'style-attribute' });
+        return rcss.diagnose(style.text, style.options).map((item) => ({
+            ...item, start: style.toDocument(item.start), end: style.toDocument(item.end),
+        }));
+    });
 }
 
 function provideCodeActions(document: vscode.TextDocument, _range: vscode.Range, context: vscode.CodeActionContext) {

@@ -87,6 +87,17 @@ async function run() {
     assert.deepEqual(warnings(markup).map((warning) => markup.getText(warning.range)), ['grid', 'grid-template-columns']);
     assert.equal(warnings(css).length + warnings(html).length, 0);
 
+    const escaped = await open('escaped.rml', '<rml><body style="display: &quot;flex&quot;; width: 10fr; height: 2dp;"></body></rml>');
+    await eventually(() => warnings(escaped).length === 1, 'Expected one warning after a valid entity-encoded value.');
+    assert.equal(escaped.getText(warnings(escaped)[0].range), '10fr');
+    const escapedSuggestions = await completions(escaped, 'height:', 3);
+    assert.ok(escapedSuggestions.items.some((item) => label(item) === 'height'));
+
+    const unquoted = await open('unquoted.rml', '<rml><body style=di/></rml>');
+    const unquotedSuggestions = await completions(unquoted, 'style=di', 'style=di'.length);
+    const display = unquotedSuggestions.items.find((item) => label(item) === 'display');
+    assert.equal(display?.insertText, 'display:');
+
     const typo = await open('typo.rcss', '.menu { display: flez; }');
     await eventually(() => warnings(typo).length === 1, 'Expected one misspelled value.');
     const actions = await vscode.commands.executeCommand('vscode.executeCodeActionProvider',
