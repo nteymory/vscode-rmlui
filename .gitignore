@@ -10,3 +10,4 @@
 /.fallow/
 /.vitest/
 /coverage/
+/verify/
