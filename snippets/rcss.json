@@ -1,0 +1,21 @@
+{
+    "RCSS sprite sheet": {
+        "prefix": "rcss-spritesheet",
+        "body": [
+            "@spritesheet ${1:icons} {",
+            "\tsrc: ${2:icons.png};",
+            "\t${3:icon}: ${4:0px 0px 32px 32px};",
+            "}"
+        ],
+        "description": "Define a named sprite from an image region"
+    },
+    "RCSS decorator": {
+        "prefix": "rcss-decorator",
+        "body": [
+            "@decorator ${1:icon} : image {",
+            "\timage-src: ${2:icon.png};",
+            "}"
+        ],
+        "description": "Define a reusable RmlUi decorator"
+    }
+}

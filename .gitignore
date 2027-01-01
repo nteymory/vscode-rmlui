@@ -1,1 +1,13 @@
+# Dependencies and build output
+/node_modules/
+/out/
 *.vsix
+
+# Local test and audit output
+/.rmlui-host-*/
+/artifacts/.codex-build/
+/.100x/
+/.fallow/
+/.vitest/
+/coverage/
+/verify/

@@ -2,82 +2,1716 @@
     "version": 1.1,
     "properties": [
         {
-            "name": "decorator",
-            "description": "Draws one or more decorators behind the element's content: images, tiles, gradients, shaders or text. Takes a comma-separated list of decorator functions or @decorator names, each optionally followed by a paint area (border-box, padding-box or content-box).",
+            "name": "-rmlui-direction",
+            "description": "Internal inherited direction used by text shaping. In RML, use dir. Default: `auto`. Inherited.",
+            "values": [
+                { "name": "auto" },
+                { "name": "ltr" },
+                { "name": "rtl" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "-rmlui-language",
+            "description": "Internal inherited language used by text shaping. In RML, use lang. Accepts a string. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "align-content",
+            "description": "Aligns flex lines along the cross axis. Default: `stretch`.",
+            "values": [
+                { "name": "flex-start" },
+                { "name": "flex-end" },
+                { "name": "center" },
+                { "name": "space-between" },
+                { "name": "space-around" },
+                { "name": "space-evenly" },
+                { "name": "stretch" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "align-items",
+            "description": "Sets the default cross-axis alignment of flex items.",
+            "values": [
+                { "name": "flex-start" },
+                { "name": "flex-end" },
+                { "name": "center" },
+                { "name": "baseline" },
+                { "name": "stretch" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "align-self",
+            "description": "Overrides this flex item’s cross-axis alignment. Default: `auto`.",
+            "values": [
+                { "name": "auto" },
+                { "name": "flex-start" },
+                { "name": "flex-end" },
+                { "name": "center" },
+                { "name": "baseline" },
+                { "name": "stretch" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "animation",
+            "description": "Runs a named @keyframes animation. Default: `none`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#animation" }
+            ],
             "values": [
                 { "name": "none" },
-                { "name": "image()", "description": "A single image or sprite, with optional flip and fit." },
+                { "name": "alternate" },
+                { "name": "infinite" },
+                { "name": "paused" },
+                { "name": "back-in" },
+                { "name": "back-out" },
+                { "name": "back-in-out" },
+                { "name": "bounce-in" },
+                { "name": "bounce-out" },
+                { "name": "bounce-in-out" },
+                { "name": "circular-in" },
+                { "name": "circular-out" },
+                { "name": "circular-in-out" },
+                { "name": "cubic-in" },
+                { "name": "cubic-out" },
+                { "name": "cubic-in-out" },
+                { "name": "elastic-in" },
+                { "name": "elastic-out" },
+                { "name": "elastic-in-out" },
+                { "name": "exponential-in" },
+                { "name": "exponential-out" },
+                { "name": "exponential-in-out" },
+                { "name": "linear-in" },
+                { "name": "linear-out" },
+                { "name": "linear-in-out" },
+                { "name": "quadratic-in" },
+                { "name": "quadratic-out" },
+                { "name": "quadratic-in-out" },
+                { "name": "quartic-in" },
+                { "name": "quartic-out" },
+                { "name": "quartic-in-out" },
+                { "name": "quintic-in" },
+                { "name": "quintic-out" },
+                { "name": "quintic-in-out" },
+                { "name": "sine-in" },
+                { "name": "sine-out" },
+                { "name": "sine-in-out" }
+            ]
+        },
+        {
+            "name": "backdrop-filter",
+            "description": "Applies one or more effects to the content rendered behind the element.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/filters.html" }
+            ],
+            "values": [
+                { "name": "none" },
+                { "name": "hue-rotate()" },
+                { "name": "brightness()" },
+                { "name": "contrast()" },
+                { "name": "grayscale()" },
+                { "name": "invert()" },
+                { "name": "opacity()" },
+                { "name": "saturate()" },
+                { "name": "sepia()" },
+                { "name": "blur()" },
+                { "name": "drop-shadow()" }
+            ]
+        },
+        {
+            "name": "background",
+            "description": "Sets the background colour. For images and gradients, use decorator.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "background-color",
+            "description": "Sets the colour behind the element’s contents. Accepts a colour. Default: `transparent`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border",
+            "description": "Applies a border width and colour to all four sides.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-bottom",
+            "description": "Applies a width and colour to the bottom border.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-bottom-color",
+            "description": "Sets the color of the bottom border. Accepts a colour. Default: `black`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-bottom-left-radius",
+            "description": "Rounds the bottom-left corner of the border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-bottom-right-radius",
+            "description": "Rounds the bottom-right corner of the border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-bottom-width",
+            "description": "Sets the width of the bottom border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-color",
+            "description": "Shorthand for border-top-color, border-right-color, border-bottom-color, border-left-color.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-left",
+            "description": "Applies a width and colour to the left border.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-left-color",
+            "description": "Sets the color of the left border. Accepts a colour. Default: `black`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-left-width",
+            "description": "Sets the width of the left border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-radius",
+            "description": "Shorthand for border-top-left-radius, border-top-right-radius, border-bottom-right-radius, border-bottom-left-radius.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "border-right",
+            "description": "Applies a width and colour to the right border.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-right-color",
+            "description": "Sets the color of the right border. Accepts a colour. Default: `black`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-right-width",
+            "description": "Sets the width of the right border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-top",
+            "description": "Applies a width and colour to the top border.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-top-color",
+            "description": "Sets the color of the top border. Accepts a colour. Default: `black`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "border-top-left-radius",
+            "description": "Rounds the top-left corner of the border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-top-right-radius",
+            "description": "Rounds the top-right corner of the border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-top-width",
+            "description": "Sets the width of the top border. Accepts a length. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "border-width",
+            "description": "Shorthand for border-top-width, border-right-width, border-bottom-width, border-left-width.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "bottom",
+            "description": "Sets the offset from the containing block’s bottom edge for a positioned element. Accepts a length or percentage. Default: `auto`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "box-shadow",
+            "description": "Draws one or more shadows for the element’s box. Default: `none`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                { "name": "none" },
+                { "name": "inset" },
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "box-sizing",
+            "description": "Determines whether explicit dimensions include padding and border. Default: `content-box`.",
+            "values": [
+                { "name": "content-box" },
+                { "name": "border-box" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "caret-color",
+            "description": "Sets the text insertion caret colour. auto uses the text colour. Accepts a colour. Default: `auto`. Inherited.",
+            "values": [
+                { "name": "auto" },
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "clear",
+            "description": "Moves the element below floats on the specified side. Default: `none`.",
+            "values": [
+                { "name": "none" },
+                { "name": "left" },
+                { "name": "right" },
+                { "name": "both" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "clip",
+            "description": "Controls whether an element clips its content and how it responds to ancestor clipping regions. Accepts a number. Default: `auto`.",
+            "values": [
+                { "name": "auto" },
+                { "name": "none" },
+                { "name": "always" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "number"
+        },
+        {
+            "name": "color",
+            "description": "Sets the colour used to render text. Accepts a colour. Default: `white`. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "column-gap",
+            "description": "Sets the gap between columns of a flex layout. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "cursor",
+            "description": "Names the mouse cursor to request from the application. Accepts a string. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "decorator",
+            "description": "Draws one or more decorators behind the element's content: images, tiles, gradients, shaders or text. Takes a comma-separated list of decorator functions or @decorator names, each optionally followed by a paint area (border-box, padding-box or content-box).",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/decorators.html#decorator" }
+            ],
+            "values": [
+                { "name": "none" },
+                { "name": "text()", "description": "Draws a string of text." },
                 { "name": "tiled-horizontal()", "description": "Left, centre and right images; the centre repeats horizontally." },
                 { "name": "tiled-vertical()", "description": "Top, centre and bottom images; the centre repeats vertically." },
                 { "name": "tiled-box()", "description": "Nine images: four corners, four edges and a centre." },
+                { "name": "image()", "description": "A single image or sprite, with optional flip and fit." },
                 { "name": "ninepatch()", "description": "One image split into nine parts by an inner rectangle." },
-                { "name": "linear-gradient()" },
-                { "name": "repeating-linear-gradient()" },
-                { "name": "radial-gradient()" },
-                { "name": "repeating-radial-gradient()" },
-                { "name": "conic-gradient()" },
-                { "name": "repeating-conic-gradient()" },
-                { "name": "horizontal-gradient()", "description": "Straight gradient between two colours, left to right." },
-                { "name": "vertical-gradient()", "description": "Straight gradient between two colours, top to bottom." },
                 { "name": "shader()", "description": "Passes a value to the application's render interface to draw a custom shader." },
-                { "name": "text()", "description": "Draws a string of text." }
-            ],
-            "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/decorators.html#decorator" }
+                { "name": "gradient()", "description": "Blends two colours along a horizontal or vertical axis. Accepts a direction followed by two colours." },
+                { "name": "horizontal-gradient()", "description": "Blends two colours from left to right." },
+                { "name": "vertical-gradient()", "description": "Blends two colours from top to bottom." },
+                { "name": "linear-gradient()", "description": "Blends colour stops along a straight line. Supply an optional direction followed by the stops, e.g. linear-gradient(to right, red, blue). Requires shader support." },
+                { "name": "repeating-linear-gradient()", "description": "Repeats a linear gradient’s stops across the element. Requires shader support." },
+                { "name": "radial-gradient()", "description": "Blends colour stops outward from a centre point in a circle or ellipse. Requires shader support." },
+                { "name": "repeating-radial-gradient()", "description": "Repeats colour stops outward from a centre point. Requires shader support." },
+                { "name": "conic-gradient()", "description": "Blends colour stops around a centre point as the angle changes. Requires shader support." },
+                { "name": "repeating-conic-gradient()", "description": "Repeats colour stops as the angle changes around a centre point. Requires shader support." }
             ]
         },
         {
-            "name": "font-effect",
-            "description": "Applies one or more effects to the element's text. Inherited.",
+            "name": "display",
+            "description": "Selects the layout used for the element. Use flex or inline-flex for flexbox layout. Default: `inline`.",
+            "values": [
+                { "name": "none", "description": "Omits this element and its descendants from layout and rendering." },
+                { "name": "block", "description": "Creates a block box that stacks vertically with other blocks in normal flow." },
+                { "name": "inline", "description": "Places content in the surrounding line boxes and can break across lines." },
+                { "name": "inline-block", "description": "Places a block container within a line alongside text or other inline boxes." },
+                { "name": "flow-root", "description": "Starts a new block formatting context, which keeps floated children inside this block." },
+                { "name": "flex", "description": "Creates a block-level flex container. Its children become flex items." },
+                { "name": "inline-flex", "description": "Places a flex container within the surrounding line. Its children become flex items." },
+                { "name": "table", "description": "Creates a block-level table that arranges cells in rows and columns." },
+                { "name": "inline-table", "description": "Places a table within the surrounding line." },
+                { "name": "table-row", "description": "Creates a row of cells inside a table or row group." },
+                { "name": "table-row-group", "description": "Groups related rows within a table." },
+                { "name": "table-column", "description": "Defines the sizing and styling of one or more table columns." },
+                { "name": "table-column-group", "description": "Groups adjacent table columns for sizing and styling." },
+                { "name": "table-cell", "description": "Creates a cell within a table row. Use rowspan or colspan to span multiple tracks." }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/visual_formatting_model.html#display" }
+            ]
+        },
+        {
+            "name": "drag",
+            "description": "How the element responds to being dragged. Default: `none`.",
             "values": [
                 { "name": "none" },
-                { "name": "glow()", "description": "glow(<width-outline> <width-blur> [<offset-x> <offset-y>] <color>)" },
-                { "name": "outline()", "description": "outline(<width> <color>)" },
-                { "name": "shadow()", "description": "shadow(<offset-x> <offset-y> <color>)" },
-                { "name": "blur()", "description": "blur(<width> <color>)" }
+                { "name": "drag", "description": "Sends drag events to the element." },
+                { "name": "drag-drop", "description": "Sends drag events, and drop events to the element it's released over." },
+                { "name": "block", "description": "Consumes drag input without moving the element." },
+                { "name": "clone", "description": "Drags a copy of the element." }
             ],
+            "valueType": "keyword",
             "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/font_effects.html#font-effect" }
-            ]
-        },
-        {
-            "name": "image-color",
-            "description": "Colour multiplied into the images the element draws. Defaults to white, which leaves images unchanged.",
-            "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/colours_backgrounds.html#image-color" }
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#drag" }
             ]
         },
         {
             "name": "fill-image",
-            "description": "<progress> only: the image or sprite drawn for the filled part of the bar.",
+            "description": "A sprite name or image file drawn for the filled part of a progress element.",
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/cpp_manual/element_packages/progress_bar.html#fill-image" }
             ]
         },
         {
-            "name": "nav",
-            "description": "Shorthand for nav-up, nav-right, nav-down and nav-left, in that order.",
+            "name": "filter",
+            "description": "Applies one or more effects to the rendered element.",
             "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#nav" }
-            ]
-        },
-        {
-            "name": "nav-up",
-            "description": "Where focus goes when navigating up with the arrow keys or a gamepad: a keyword, or an element id such as #start.",
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/filters.html" }
+            ],
             "values": [
                 { "name": "none" },
-                { "name": "auto", "description": "The nearest focusable element in that direction." },
-                { "name": "horizontal" },
-                { "name": "vertical" },
-                { "name": "tree-order" }
-            ],
-            "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#nav" }
+                { "name": "hue-rotate()" },
+                { "name": "brightness()" },
+                { "name": "contrast()" },
+                { "name": "grayscale()" },
+                { "name": "invert()" },
+                { "name": "opacity()" },
+                { "name": "saturate()" },
+                { "name": "sepia()" },
+                { "name": "blur()" },
+                { "name": "drop-shadow()" }
             ]
         },
         {
-            "name": "nav-right",
-            "description": "Where focus goes when navigating right with the arrow keys or a gamepad: a keyword, or an element id such as #start.",
+            "name": "flex",
+            "description": "Shorthand for flex-grow, flex-shrink, flex-basis.",
+            "values": [
+                { "name": "none" },
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "flex-basis",
+            "description": "Sets the initial main-axis size of a flex item. Accepts a length or percentage. Default: `auto`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "flex-direction",
+            "description": "Sets the direction and orientation of the flex main axis. Default: `row`.",
+            "values": [
+                { "name": "row" },
+                { "name": "row-reverse" },
+                { "name": "column" },
+                { "name": "column-reverse" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "flex-flow",
+            "description": "Shorthand for flex-direction, flex-wrap.",
+            "values": [
+                { "name": "row" },
+                { "name": "row-reverse" },
+                { "name": "column" },
+                { "name": "column-reverse" },
+                { "name": "nowrap" },
+                { "name": "wrap" },
+                { "name": "wrap-reverse" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "flex-grow",
+            "description": "Sets the proportion of remaining space a flex item receives. Accepts a number. Default: `0`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "number"
+        },
+        {
+            "name": "flex-shrink",
+            "description": "Sets how much a flex item shrinks when space is insufficient. Accepts a number. Default: `1`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "number"
+        },
+        {
+            "name": "flex-wrap",
+            "description": "Sets whether flex items can wrap to another line. Default: `nowrap`.",
+            "values": [
+                { "name": "nowrap" },
+                { "name": "wrap" },
+                { "name": "wrap-reverse" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "float",
+            "description": "Floats the element to the left or right so inline content can flow around it. Default: `none`.",
+            "values": [
+                { "name": "none" },
+                { "name": "left" },
+                { "name": "right" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "focus",
+            "description": "Whether the element can receive focus. none prevents it. Inherited. Default: `auto`.",
+            "values": [
+                { "name": "none" },
+                { "name": "auto" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#focus" }
+            ]
+        },
+        {
+            "name": "font",
+            "description": "Shorthand for font-style, font-weight, font-size, font-family.",
+            "values": [
+                { "name": "normal" },
+                { "name": "italic" },
+                { "name": "bold" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "font-effect",
+            "description": "Applies one or more effects to the element's text. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/font_effects.html#font-effect" }
+            ],
+            "values": [
+                { "name": "none" },
+                { "name": "blur()", "description": "blur(<width> <color>)" },
+                { "name": "glow()", "description": "glow(<width-outline> <width-blur> [<offset-x> <offset-y>] <color>)" },
+                { "name": "outline()", "description": "outline(<width> <color>)" },
+                { "name": "shadow()", "description": "shadow(<offset-x> <offset-y> <color>)" }
+            ]
+        },
+        {
+            "name": "font-family",
+            "description": "Selects one loaded font family. Accepts a string. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "font-kerning",
+            "description": "Controls kerning adjustments between character pairs. Default: `auto`. Inherited.",
+            "values": [
+                { "name": "auto" },
+                { "name": "normal" },
+                { "name": "none" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "font-size",
+            "description": "Sets the size of the font. Percentages are relative to the parent font size. Accepts a length or a length or percentage. Default: `12px`. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "font-style",
+            "description": "Selects a normal or italic face. Default: `normal`. Inherited.",
+            "values": [
+                { "name": "normal" },
+                { "name": "italic" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "font-weight",
+            "description": "Selects the font weight by keyword or number. Accepts a number. Default: `normal`. Inherited.",
+            "values": [
+                { "name": "normal" },
+                { "name": "bold" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "number"
+        },
+        {
+            "name": "gap",
+            "description": "Shorthand for row-gap, column-gap.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "height",
+            "description": "Sets the height of the element. Accepts a length or percentage. Default: `auto`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "image-color",
+            "description": "Colour multiplied into the images the element draws. Defaults to white, which leaves images unchanged. Accepts a colour.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/colours_backgrounds.html#image-color" }
+            ],
+            "values": [
+                {
+                    "name": "rgb()",
+                    "description": "Red, green, and blue channels in 0–255 or percentages."
+                },
+                {
+                    "name": "rgba()",
+                    "description": "RGB with alpha in 0–255 or as a percentage."
+                },
+                {
+                    "name": "hsl()",
+                    "description": "Hue in degrees, followed by saturation and lightness percentages."
+                },
+                {
+                    "name": "hsla()",
+                    "description": "HSL with alpha in the range from 0 to 1."
+                },
+                {
+                    "name": "lab()",
+                    "description": "CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "lch()",
+                    "description": "Cylindrical CIELAB colour with optional alpha."
+                },
+                {
+                    "name": "oklab()",
+                    "description": "Oklab colour with optional alpha."
+                },
+                {
+                    "name": "oklch()",
+                    "description": "Cylindrical Oklab colour with optional alpha."
+                },
+                { "name": "black" },
+                { "name": "silver" },
+                { "name": "gray" },
+                { "name": "grey" },
+                { "name": "white" },
+                { "name": "maroon" },
+                { "name": "red" },
+                { "name": "orange" },
+                { "name": "purple" },
+                { "name": "fuchsia" },
+                { "name": "green" },
+                { "name": "lime" },
+                { "name": "olive" },
+                { "name": "yellow" },
+                { "name": "navy" },
+                { "name": "blue" },
+                { "name": "teal" },
+                { "name": "aqua" },
+                { "name": "transparent" }
+            ]
+        },
+        {
+            "name": "inset",
+            "description": "Shorthand for top, right, bottom, left.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "justify-content",
+            "description": "Distributes space between flex items along the main axis. Default: `flex-start`.",
+            "values": [
+                { "name": "flex-start" },
+                { "name": "flex-end" },
+                { "name": "center" },
+                { "name": "space-between" },
+                { "name": "space-around" },
+                { "name": "space-evenly" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "left",
+            "description": "Sets the offset from the containing block’s left edge for a positioned element. Accepts a length or percentage. Default: `auto`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "letter-spacing",
+            "description": "Adjusts the spacing between characters. Accepts a length. Default: `normal`. Inherited.",
+            "values": [
+                { "name": "normal" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "line-height",
+            "description": "Sets the height of each line of text. Accepts a number, length or percentage. Default: `1.2`. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "number_length_percent"
+        },
+        {
+            "name": "margin",
+            "description": "Shorthand for margin-top, margin-right, margin-bottom, margin-left.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "margin-bottom",
+            "description": "Sets the outer spacing on the bottom side. Accepts a length or percentage. Default: `0px`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "margin-left",
+            "description": "Sets the outer spacing on the left side. Accepts a length or percentage. Default: `0px`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "margin-right",
+            "description": "Sets the outer spacing on the right side. Accepts a length or percentage. Default: `0px`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "margin-top",
+            "description": "Sets the outer spacing on the top side. Accepts a length or percentage. Default: `0px`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "mask-image",
+            "description": "Draws decorators into an alpha mask that clips the element.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/decorators.html" }
+            ],
+            "values": [
+                { "name": "none" },
+                { "name": "text()" },
+                { "name": "tiled-horizontal()" },
+                { "name": "tiled-vertical()" },
+                { "name": "tiled-box()" },
+                { "name": "image()" },
+                { "name": "ninepatch()" },
+                { "name": "shader()" },
+                { "name": "gradient()", "description": "Blends two colours along a horizontal or vertical axis. Accepts a direction followed by two colours." },
+                { "name": "horizontal-gradient()", "description": "Blends two colours from left to right." },
+                { "name": "vertical-gradient()", "description": "Blends two colours from top to bottom." },
+                { "name": "linear-gradient()", "description": "Blends colour stops along a straight line. Supply an optional direction followed by the stops, e.g. linear-gradient(to right, red, blue). Requires shader support." },
+                { "name": "repeating-linear-gradient()", "description": "Repeats a linear gradient’s stops across the element. Requires shader support." },
+                { "name": "radial-gradient()", "description": "Blends colour stops outward from a centre point in a circle or ellipse. Requires shader support." },
+                { "name": "repeating-radial-gradient()", "description": "Repeats colour stops outward from a centre point. Requires shader support." },
+                { "name": "conic-gradient()", "description": "Blends colour stops around a centre point as the angle changes. Requires shader support." },
+                { "name": "repeating-conic-gradient()", "description": "Repeats colour stops as the angle changes around a centre point. Requires shader support." }
+            ]
+        },
+        {
+            "name": "max-height",
+            "description": "Sets the maximum height of the element. Accepts a length or percentage. Default: `none`.",
+            "values": [
+                { "name": "none" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "max-width",
+            "description": "Sets the maximum width of the element. Accepts a length or percentage. Default: `none`.",
+            "values": [
+                { "name": "none" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "min-height",
+            "description": "Sets the minimum height of the element. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "min-width",
+            "description": "Sets the minimum width of the element. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "nav",
+            "description": "Shorthand for nav-up, nav-right, nav-down and nav-left, in that order.",
             "values": [
                 { "name": "none" },
                 { "name": "auto", "description": "The nearest focusable element in that direction." },
@@ -91,7 +1725,7 @@
         },
         {
             "name": "nav-down",
-            "description": "Where focus goes when navigating down with the arrow keys or a gamepad: a keyword, or an element id such as #start.",
+            "description": "Where focus goes when navigating down with the arrow keys or a gamepad: a keyword, or an element id such as #start. Accepts a string. Default: `none`.",
             "values": [
                 { "name": "none" },
                 { "name": "auto", "description": "The nearest focusable element in that direction." },
@@ -105,7 +1739,7 @@
         },
         {
             "name": "nav-left",
-            "description": "Where focus goes when navigating left with the arrow keys or a gamepad: a keyword, or an element id such as #start.",
+            "description": "Where focus goes when navigating left with the arrow keys or a gamepad: a keyword, or an element id such as #start. Accepts a string. Default: `none`.",
             "values": [
                 { "name": "none" },
                 { "name": "auto", "description": "The nearest focusable element in that direction." },
@@ -118,51 +1752,361 @@
             ]
         },
         {
-            "name": "tab-index",
-            "description": "Whether the element is in the tab order. auto makes it focusable with Tab.",
+            "name": "nav-right",
+            "description": "Where focus goes when navigating right with the arrow keys or a gamepad: a keyword, or an element id such as #start. Accepts a string. Default: `none`.",
+            "values": [
+                { "name": "none" },
+                { "name": "auto", "description": "The nearest focusable element in that direction." },
+                { "name": "horizontal" },
+                { "name": "vertical" },
+                { "name": "tree-order" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#nav" }
+            ]
+        },
+        {
+            "name": "nav-up",
+            "description": "Where focus goes when navigating up with the arrow keys or a gamepad: a keyword, or an element id such as #start. Accepts a string. Default: `none`.",
+            "values": [
+                { "name": "none" },
+                { "name": "auto", "description": "The nearest focusable element in that direction." },
+                { "name": "horizontal" },
+                { "name": "vertical" },
+                { "name": "tree-order" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#nav" }
+            ]
+        },
+        {
+            "name": "opacity",
+            "description": "Sets the opacity of the element and its contents. Accepts a number. Default: `1`. Inherited.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "number"
+        },
+        {
+            "name": "overflow",
+            "description": "Shorthand for overflow-x, overflow-y.",
+            "values": [
+                { "name": "visible" },
+                { "name": "hidden" },
+                { "name": "auto" },
+                { "name": "scroll" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "overflow-x",
+            "description": "Controls horizontal overflow and scrolling. Default: `visible`.",
+            "values": [
+                { "name": "visible" },
+                { "name": "hidden" },
+                { "name": "auto" },
+                { "name": "scroll" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "overflow-y",
+            "description": "Controls vertical overflow and scrolling. Default: `visible`.",
+            "values": [
+                { "name": "visible" },
+                { "name": "hidden" },
+                { "name": "auto" },
+                { "name": "scroll" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "overscroll-behavior",
+            "description": "Controls whether scroll input continues to ancestor scroll containers at a scroll boundary. Default: `auto`.",
+            "values": [
+                { "name": "auto" },
+                { "name": "contain" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "padding",
+            "description": "Shorthand for padding-top, padding-right, padding-bottom, padding-left.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "padding-bottom",
+            "description": "Sets the inner spacing on the bottom side. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "padding-left",
+            "description": "Sets the inner spacing on the left side. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "padding-right",
+            "description": "Sets the inner spacing on the right side. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "padding-top",
+            "description": "Sets the inner spacing on the top side. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "perspective",
+            "description": "Sets the distance between the observer and the plane of the element. Accepts a length. Default: `none`.",
+            "values": [
+                { "name": "none" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "perspective-origin",
+            "description": "Shorthand for perspective-origin-x, perspective-origin-y.",
+            "values": [
+                { "name": "left" },
+                { "name": "center" },
+                { "name": "right" },
+                { "name": "top" },
+                { "name": "bottom" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "perspective-origin-x",
+            "description": "Horizontal component of perspective-origin. Accepts a length or percentage. Default: `50%`.",
+            "values": [
+                { "name": "left" },
+                { "name": "center" },
+                { "name": "right" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#perspective-origin" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "perspective-origin-y",
+            "description": "Vertical component of perspective-origin. Accepts a length or percentage. Default: `50%`.",
+            "values": [
+                { "name": "top" },
+                { "name": "center" },
+                { "name": "bottom" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#perspective-origin" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "pointer-events",
+            "description": "Controls whether pointer hit testing considers this element. Default: `auto`. Inherited.",
             "values": [
                 { "name": "none" },
                 { "name": "auto" }
             ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "position",
+            "description": "Chooses how the element is placed in the layout. Default: `static`.",
+            "values": [
+                { "name": "static" },
+                { "name": "relative" },
+                { "name": "absolute" },
+                { "name": "fixed" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "right",
+            "description": "Sets the offset from the containing block’s right edge for a positioned element. Accepts a length or percentage. Default: `auto`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "row-gap",
+            "description": "Sets the gap between rows of a flex layout. Accepts a length or percentage. Default: `0px`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "scrollbar-margin",
+            "description": "Shortens the element's scrollbars by this length, usually to leave room where the vertical and horizontal scrollbars meet. Accepts a length. Default: `0`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html#scrollbar-margin" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "tab-index",
+            "description": "Whether the element is in the tab order. auto makes it focusable with Tab. Default: `none`.",
+            "values": [
+                { "name": "none" },
+                { "name": "auto" }
+            ],
+            "valueType": "keyword",
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#tab-index" }
             ]
         },
         {
-            "name": "focus",
-            "description": "Whether the element can receive focus. none prevents it. Inherited.",
+            "name": "text-align",
+            "description": "Sets the horizontal alignment of inline content. Default: `left`. Inherited.",
+            "values": [
+                { "name": "left" },
+                { "name": "right" },
+                { "name": "center" },
+                { "name": "justify" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "text-decoration",
+            "description": "Adds a line above, below, or through text. Default: `none`. Inherited.",
             "values": [
                 { "name": "none" },
+                { "name": "underline" },
+                { "name": "overline" },
+                { "name": "line-through" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "text-overflow",
+            "description": "Choose clipping, an ellipsis, or a string for overflowing text. Default: `clip`.",
+            "values": [
+                { "name": "clip" },
+                { "name": "ellipsis" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "text-transform",
+            "description": "Changes the displayed case of text. Default: `none`. Inherited.",
+            "values": [
+                { "name": "none" },
+                { "name": "capitalize" },
+                { "name": "uppercase" },
+                { "name": "lowercase" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "top",
+            "description": "Sets the offset from the containing block’s top edge for a positioned element. Accepts a length or percentage. Default: `auto`.",
+            "values": [
                 { "name": "auto" }
             ],
             "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#focus" }
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "transform",
+            "description": "Applies a sequence of geometric transformations to the element. Default: `none`.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#transform" }
+            ],
+            "values": [
+                { "name": "none", "description": "Applies no geometric transformation." },
+                { "name": "perspective()", "description": "Projects the element in 3D using one length as the distance to the viewer." },
+                { "name": "matrix()", "description": "Applies a 2D affine transformation from six comma-separated numbers." },
+                { "name": "matrix3d()", "description": "Applies a 4×4 transformation matrix from 16 comma-separated numbers." },
+                { "name": "translateX()", "description": "Moves the element horizontally by one length or percentage." },
+                { "name": "translateY()", "description": "Moves the element vertically by one length or percentage." },
+                { "name": "translateZ()", "description": "Moves the element along the depth axis by one length." },
+                { "name": "translate()", "description": "Moves the element along X and Y. Supply two comma-separated lengths or percentages." },
+                { "name": "translate3d()", "description": "Moves the element along X, Y, and Z. X and Y allow percentages, and Z requires a length." },
+                { "name": "scaleX()", "description": "Scales the element horizontally by one numeric factor." },
+                { "name": "scaleY()", "description": "Scales the element vertically by one numeric factor." },
+                { "name": "scaleZ()", "description": "Scales the element along the depth axis by one numeric factor." },
+                { "name": "scale()", "description": "Scales X and Y uniformly with one factor, or separately with two comma-separated factors." },
+                { "name": "scale3d()", "description": "Scales the X, Y, and Z axes by three comma-separated numeric factors." },
+                { "name": "rotateX()", "description": "Rotates around the horizontal axis by one angle in deg or rad." },
+                { "name": "rotateY()", "description": "Rotates around the vertical axis by one angle in deg or rad." },
+                { "name": "rotateZ()", "description": "Rotates around the depth axis by one angle in deg or rad." },
+                { "name": "rotate()", "description": "Rotates in the plane of the element by one angle in deg or rad." },
+                { "name": "rotate3d()", "description": "Rotates around a custom axis. Supply its X, Y, and Z components, then an angle in deg or rad." },
+                { "name": "skewX()", "description": "Shears the element horizontally by one angle in deg or rad." },
+                { "name": "skewY()", "description": "Shears the element vertically by one angle in deg or rad." },
+                { "name": "skew()", "description": "Shears the element along X and Y. Supply two comma-separated angles in deg or rad." }
             ]
         },
         {
-            "name": "drag",
-            "description": "How the element responds to being dragged.",
+            "name": "transform-origin",
+            "description": "Shorthand for transform-origin-x, transform-origin-y, transform-origin-z.",
             "values": [
-                { "name": "none" },
-                { "name": "drag", "description": "Sends drag events to the element." },
-                { "name": "drag-drop", "description": "Sends drag events, and drop events to the element it's released over." },
-                { "name": "block", "description": "Stops the drag from reaching ancestors." },
-                { "name": "clone", "description": "Drags a copy of the element." }
+                { "name": "left" },
+                { "name": "center" },
+                { "name": "right" },
+                { "name": "top" },
+                { "name": "bottom" }
             ],
             "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html#drag" }
-            ]
-        },
-        {
-            "name": "scrollbar-margin",
-            "description": "Shortens the element's scrollbars by this length, usually to leave room where the vertical and horizontal scrollbars meet.",
-            "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html#scrollbar-margin" }
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
             ]
         },
         {
             "name": "transform-origin-x",
-            "description": "Horizontal component of transform-origin.",
+            "description": "Horizontal component of transform-origin. Accepts a length or percentage. Default: `50%`.",
             "values": [
                 { "name": "left" },
                 { "name": "center" },
@@ -170,11 +2114,12 @@
             ],
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#transform-origin" }
-            ]
+            ],
+            "valueType": "length_percent"
         },
         {
             "name": "transform-origin-y",
-            "description": "Vertical component of transform-origin.",
+            "description": "Vertical component of transform-origin. Accepts a length or percentage. Default: `50%`.",
             "values": [
                 { "name": "top" },
                 { "name": "center" },
@@ -182,38 +2127,141 @@
             ],
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#transform-origin" }
-            ]
+            ],
+            "valueType": "length_percent"
         },
         {
             "name": "transform-origin-z",
-            "description": "Depth component of transform-origin.",
+            "description": "Depth component of transform-origin. Accepts a length. Default: `0`.",
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#transform-origin" }
-            ]
-        },
-        {
-            "name": "perspective-origin-x",
-            "description": "Horizontal component of perspective-origin.",
-            "values": [
-                { "name": "left" },
-                { "name": "center" },
-                { "name": "right" }
             ],
+            "valueType": "length"
+        },
+        {
+            "name": "transition",
+            "description": "Interpolates property changes over time. Default: `none`.",
             "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#perspective-origin" }
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#transition" }
+            ],
+            "values": [
+                { "name": "none" },
+                { "name": "all" },
+                { "name": "back-in" },
+                { "name": "back-out" },
+                { "name": "back-in-out" },
+                { "name": "bounce-in" },
+                { "name": "bounce-out" },
+                { "name": "bounce-in-out" },
+                { "name": "circular-in" },
+                { "name": "circular-out" },
+                { "name": "circular-in-out" },
+                { "name": "cubic-in" },
+                { "name": "cubic-out" },
+                { "name": "cubic-in-out" },
+                { "name": "elastic-in" },
+                { "name": "elastic-out" },
+                { "name": "elastic-in-out" },
+                { "name": "exponential-in" },
+                { "name": "exponential-out" },
+                { "name": "exponential-in-out" },
+                { "name": "linear-in" },
+                { "name": "linear-out" },
+                { "name": "linear-in-out" },
+                { "name": "quadratic-in" },
+                { "name": "quadratic-out" },
+                { "name": "quadratic-in-out" },
+                { "name": "quartic-in" },
+                { "name": "quartic-out" },
+                { "name": "quartic-in-out" },
+                { "name": "quintic-in" },
+                { "name": "quintic-out" },
+                { "name": "quintic-in-out" },
+                { "name": "sine-in" },
+                { "name": "sine-out" },
+                { "name": "sine-in-out" }
             ]
         },
         {
-            "name": "perspective-origin-y",
-            "description": "Vertical component of perspective-origin.",
+            "name": "vertical-align",
+            "description": "Aligns inline-level content vertically within a line. Accepts a length or percentage. Default: `baseline`.",
             "values": [
+                { "name": "baseline" },
+                { "name": "middle" },
+                { "name": "sub" },
+                { "name": "super" },
+                { "name": "text-top" },
+                { "name": "text-bottom" },
                 { "name": "top" },
                 { "name": "center" },
                 { "name": "bottom" }
             ],
             "references": [
-                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#perspective-origin" }
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "visibility",
+            "description": "Controls whether the element is drawn while retaining its place in layout. Default: `visible`.",
+            "values": [
+                { "name": "visible" },
+                { "name": "hidden" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
             ]
+        },
+        {
+            "name": "white-space",
+            "description": "Controls whitespace preservation and line wrapping. Default: `normal`. Inherited.",
+            "values": [
+                { "name": "normal" },
+                { "name": "pre" },
+                { "name": "nowrap" },
+                { "name": "pre-wrap" },
+                { "name": "pre-line" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "width",
+            "description": "Sets the width of the element. Accepts a length or percentage. Default: `auto`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "length_percent"
+        },
+        {
+            "name": "word-break",
+            "description": "Controls line breaks within words. Default: `normal`. Inherited.",
+            "values": [
+                { "name": "normal" },
+                { "name": "break-all" },
+                { "name": "break-word" }
+            ],
+            "valueType": "keyword",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ]
+        },
+        {
+            "name": "z-index",
+            "description": "Controls the stacking order within the current stacking context. Accepts a number. Default: `auto`.",
+            "values": [
+                { "name": "auto" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/style_guide.html" }
+            ],
+            "valueType": "number"
         }
     ],
     "atDirectives": [
@@ -230,6 +2278,378 @@
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/decorators.html" }
             ]
+        },
+        {
+            "name": "@font-face",
+            "description": "Loads one or more local font faces into RmlUi.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/fonts.html#font-face" }
+            ]
+        },
+        {
+            "name": "@keyframes",
+            "description": "Defines named property changes at percentages across an animation.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/animations_transitions_transforms.html#animation" }
+            ]
+        },
+        {
+            "name": "@media",
+            "description": "Applies rules only while the listed context conditions match.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ]
         }
-    ]
+    ],
+    "mediaFeatures": [
+        {
+            "name": "width",
+            "description": "Exact context width.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "min-width",
+            "description": "Minimum context width.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "max-width",
+            "description": "Maximum context width.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "height",
+            "description": "Exact context height.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "min-height",
+            "description": "Minimum context height.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "max-height",
+            "description": "Maximum context height.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "length"
+        },
+        {
+            "name": "aspect-ratio",
+            "description": "Exact ratio of context width to height.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ]
+        },
+        {
+            "name": "min-aspect-ratio",
+            "description": "Minimum ratio of context width to height.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ]
+        },
+        {
+            "name": "max-aspect-ratio",
+            "description": "Maximum ratio of context width to height.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ]
+        },
+        {
+            "name": "resolution",
+            "description": "Exact context dp-ratio in x units, such as 2x.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "resolution"
+        },
+        {
+            "name": "min-resolution",
+            "description": "Minimum context dp-ratio in x units, such as 2x.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "resolution"
+        },
+        {
+            "name": "max-resolution",
+            "description": "Maximum context dp-ratio in x units, such as 2x.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "resolution"
+        },
+        {
+            "name": "orientation",
+            "description": "Whether the context is wider than it is tall.",
+            "values": [
+                { "name": "landscape" },
+                { "name": "portrait" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ],
+            "valueType": "keyword"
+        },
+        {
+            "name": "theme",
+            "description": "Name of an application theme active in the context.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/media_queries.html" }
+            ]
+        }
+    ],
+    "atRuleDescriptors": {
+        "@font-face": [
+            {
+                "name": "src",
+                "description": "Comma-separated font file paths relative to the stylesheet.",
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/fonts.html#font-face" }
+                ]
+            },
+            {
+                "name": "font-family",
+                "description": "Name used to select the loaded faces. Set a family name or use an empty string to use the name in the font file.",
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/fonts.html#font-face" }
+                ]
+            },
+            {
+                "name": "font-weight",
+                "description": "Weight to load or select. all uses the weight from the font file.",
+                "values": [
+                    { "name": "all" },
+                    { "name": "normal" },
+                    { "name": "bold" }
+                ],
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/fonts.html#font-face" }
+                ],
+                "valueType": "number"
+            },
+            {
+                "name": "font-style",
+                "description": "Overrides the style of the loaded face.",
+                "values": [
+                    { "name": "normal" },
+                    { "name": "italic" }
+                ],
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/fonts.html#font-face" }
+                ],
+                "valueType": "keyword"
+            },
+            {
+                "name": "-rmlui-fallback-face",
+                "description": "Use this face for characters unavailable in the selected font.",
+                "values": [
+                    { "name": "true" },
+                    { "name": "false" }
+                ],
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/fonts.html#font-face" }
+                ],
+                "valueType": "keyword"
+            },
+            {
+                "name": "-rmlui-face-index",
+                "description": "Zero-based face index within a font collection.",
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/fonts.html#font-face" }
+                ],
+                "valueType": "number"
+            }
+        ],
+        "@spritesheet": [
+            {
+                "name": "src",
+                "description": "Image file path relative to the stylesheet.",
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/sprite_sheets.html" }
+                ]
+            },
+            {
+                "name": "resolution",
+                "description": "Native density of the image in x units, such as 2x.",
+                "references": [
+                    { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/sprite_sheets.html" }
+                ],
+                "valueType": "resolution"
+            }
+        ]
+    },
+    "pseudoClasses": [
+        {
+            "name": ":active",
+            "description": "Matches an element during activation, such as while the mouse button is down. Also propagates to ancestors.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":checked",
+            "description": "Matches checked inputs, an open select control, or its currently selected drop-down option.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":disabled",
+            "description": "Matches disabled form controls.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":drag",
+            "description": "Matches the visual clone created while dragging with drag: clone.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":empty",
+            "description": "Matches an element without children or text.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":first-child",
+            "description": "Matches the first child of its parent.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":first-of-type",
+            "description": "Matches the first child with the same tag name.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":focus",
+            "description": "Matches the focused element and its ancestors.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":focus-visible",
+            "description": "Matches the focused element and its ancestors when focus should be indicated.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":hover",
+            "description": "Matches the element under the pointer and its ancestors.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":last-child",
+            "description": "Matches the last child of its parent.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":last-of-type",
+            "description": "Matches the last child with the same tag name.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":not",
+            "description": "Matches elements that do not match the selector in parentheses.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":nth-child",
+            "description": "Matches positions in the child list using an An+B formula, odd, or even.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":nth-last-child",
+            "description": "Matches positions counted backwards in the child list.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":nth-last-of-type",
+            "description": "Matches positions counted backwards among children with the same tag name.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":nth-of-type",
+            "description": "Matches positions among children with the same tag name.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":only-child",
+            "description": "Matches an element that has no siblings.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":only-of-type",
+            "description": "Matches an element without siblings of the same tag name.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":placeholder-shown",
+            "description": "Matches a text input or textarea displaying its placeholder.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":scope",
+            "description": "Matches the current element when called from a scoped DOM selector query.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        },
+        {
+            "name": ":selected",
+            "description": "Matches the active tab or panel in a tabset.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/selectors.html" }
+            ]
+        }
+    ],
+    "pseudoElements": []
 }

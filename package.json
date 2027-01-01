@@ -1,9 +1,9 @@
 {
     "name": "rmlui",
     "displayName": "RmlUi",
-    "description": "A Visual Studio Code extension for RmlUi development",
+    "description": "RmlUi 6.3 markup and styles with IntelliSense, validation, formatting, and folding.",
     "icon": "images/logo.png",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "publisher": "nteymory",
     "author": {
         "name": "Neema Teymory"
@@ -28,22 +28,95 @@
         "rml",
         "rcss"
     ],
+    "main": "./out/src/extension.js",
+    "scripts": {
+        "compile": "tsc -p .",
+        "test": "tsc -p test && vitest run",
+        "test:host": "npm run compile && node out/test/run-host.js",
+        "vscode:prepublish": "npm run compile"
+    },
     "contributes": {
         "languages": [
             {
-                "id": "html",
-                "extensions": [".rml"]
+                "id": "rml",
+                "aliases": [
+                    "RML",
+                    "RmlUi Markup"
+                ],
+                "extensions": [
+                    ".rml"
+                ],
+                "configuration": "./language-configuration/rml.json"
             },
             {
-                "id": "css",
-                "extensions": [".rcss"]
+                "id": "rcss",
+                "aliases": [
+                    "RCSS",
+                    "RmlUi Style Sheet"
+                ],
+                "extensions": [
+                    ".rcss"
+                ],
+                "configuration": "./language-configuration/rcss.json"
             }
         ],
-        "html": {
-            "customData": ["./data/rml.html-data.json"]
+        "grammars": [
+            {
+                "language": "rml",
+                "scopeName": "text.html.rml",
+                "path": "./syntaxes/rml.tmLanguage.json",
+                "embeddedLanguages": {
+                    "meta.embedded.block.rcss": "rcss",
+                    "meta.embedded.line.rcss": "rcss"
+                }
+            },
+            {
+                "language": "rcss",
+                "scopeName": "source.css.rcss",
+                "path": "./syntaxes/rcss.tmLanguage.json"
+            }
+        ],
+        "snippets": [
+            {
+                "language": "rml",
+                "path": "./snippets/rml.json"
+            },
+            {
+                "language": "rcss",
+                "path": "./snippets/rcss.json"
+            }
+        ],
+        "configurationDefaults": {
+            "emmet.includeLanguages": {
+                "rml": "html",
+                "rcss": "css"
+            }
         },
-        "css": {
-            "customData": ["./data/rcss.css-data.json"]
+        "configuration": {
+            "title": "RmlUi",
+            "properties": {
+                "rmlui.diagnostics.enabled": {
+                    "type": "boolean",
+                    "default": true,
+                    "scope": "resource",
+                    "description": "Show RCSS compatibility warnings in style sheets and embedded RML styles."
+                },
+                "rmlui.rcss.customProperties": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "scope": "resource",
+                    "description": "Names of additional RCSS properties or shorthands registered by your application's C++ code. RCSS variables (names starting with --) are recognized automatically."
+                }
+            }
         }
+    },
+    "devDependencies": {
+        "@types/node": "22.20.8",
+        "@types/vscode": "1.80.0",
+        "typescript": "7.1.2",
+        "vitest": "5.1.2"
     }
 }
