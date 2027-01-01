@@ -8,6 +8,7 @@ const whitespaceRmlElements = new Set(['p', 'pre', 'span', 'textarea']);
 const whitespaceRmlAttributes = new Set(['xml:space', 'data-for', 'data-style-white-space']);
 const rmlMarkup = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<\s*(\/?)\s*([\w][\w:.-]*)(?=[\s/>])((?:[^<>"']|"[^"]*"|'[^']*')*)>/y;
 const rmlExpression = /(?:'[^']*'|[^'{}]|\{(?!\{))*\}\}/y;
+const rcssQuotes = new Set(['"', "'"]);
 
 interface FormattingOptions {
     tabSize?: number;
@@ -90,28 +91,7 @@ function preservesRmlWhitespace(attributes: string): boolean {
     return false;
 }
 
-function readRmlRegion(text: string, offset: number, opener: string): RmlRegion | undefined {
-    if (opener === '{{') {
-        rmlExpression.lastIndex = offset + opener.length;
-        if (rmlExpression.test(text)) {
-            return {end: rmlExpression.lastIndex, token: {kind: 'content'}};
-        }
-        return undefined;
-    }
-
-    rmlMarkup.lastIndex = offset;
-    const markup = rmlMarkup.exec(text);
-    if (!markup) {
-        return undefined;
-    }
-
-    const [fullTag, closing, name, attributes = ''] = markup;
-    if (!name) {
-        // CDATA can contribute text directly to the containing element.
-        const token = fullTag.startsWith('<![CDATA[') ? {kind: 'content'} as const : undefined;
-        return {end: rmlMarkup.lastIndex, token};
-    }
-
+function readRmlTag(text: string, offset: number, closing: string, name: string, attributes: string): RmlRegion | undefined {
     const tag = name.toLowerCase();
     const selfClosing = /\/\s*$/.test(attributes);
     const rawClose = !closing && !selfClosing ? rawRmlEnd.get(tag) : undefined;
@@ -128,6 +108,24 @@ function readRmlRegion(text: string, offset: number, opener: string): RmlRegion 
         end,
         token: {kind: 'tag', offset, tag, attributes, closing: Boolean(closing), standalone: selfClosing || Boolean(rawClose)},
     };
+}
+
+function readRmlRegion(text: string, offset: number, opener: string): RmlRegion | undefined {
+    if (opener === '{{') {
+        rmlExpression.lastIndex = offset + opener.length;
+        return rmlExpression.test(text) ? {end: rmlExpression.lastIndex, token: {kind: 'content'}} : undefined;
+    }
+
+    rmlMarkup.lastIndex = offset;
+    const markup = rmlMarkup.exec(text);
+    if (!markup) return;
+
+    const [fullTag, closing, name, attributes = ''] = markup;
+    if (name) return readRmlTag(text, offset, closing, name, attributes);
+
+    // CDATA can contribute text directly to the containing element.
+    const token = fullTag.startsWith('<![CDATA[') ? {kind: 'content'} as const : undefined;
+    return {end: rmlMarkup.lastIndex, token};
 }
 
 function* scanRmlTokens(text: string): Generator<RmlToken> {
@@ -155,7 +153,20 @@ function* scanRmlTokens(text: string): Generator<RmlToken> {
     }
 }
 
-function formatRml(text: string, unit: string): FormattingEdit[] {
+function openRmlNode(parent: RmlNode, tag: string, attributes: string): RmlNode {
+    return {
+        tag,
+        depth: parent.depth + 1,
+        parent,
+        preserve: whitespaceRmlElements.has(tag) || preservesRmlWhitespace(attributes),
+    };
+}
+
+function closeRmlNode(node: RmlNode, tag: string, attributes: string): RmlNode | null {
+    return tag === node.tag && !attributes.trim() ? node.parent : null;
+}
+
+function collectRmlIndentation(text: string) {
     const root: RmlNode = {tag: '', depth: 0, parent: null, preserve: false};
     const nodes = [root];
     const candidates: RmlIndentation[] = [];
@@ -163,7 +174,7 @@ function formatRml(text: string, unit: string): FormattingEdit[] {
 
     for (const token of scanRmlTokens(text)) {
         if (token.kind === 'invalid') {
-            return [];
+            return;
         }
         if (token.kind === 'content') {
             current.preserve = true;
@@ -172,11 +183,10 @@ function formatRml(text: string, unit: string): FormattingEdit[] {
 
         const {tag, attributes, offset} = token;
         if (token.closing) {
-            if (!current.parent || tag !== current.tag || attributes.trim()) {
-                return [];
-            }
-            candidates.push({offset, depth: current.depth - 1, context: current});
-            current = current.parent;
+            const parent = closeRmlNode(current, tag, attributes);
+            if (!parent) return;
+            candidates.push({offset, depth: parent.depth, context: current});
+            current = parent;
             continue;
         }
 
@@ -185,63 +195,77 @@ function formatRml(text: string, unit: string): FormattingEdit[] {
             continue;
         }
 
-        const preserve = whitespaceRmlElements.has(tag) || preservesRmlWhitespace(attributes);
-        current = {tag, depth: current.depth + 1, parent: current, preserve};
+        current = openRmlNode(current, tag, attributes);
         nodes.push(current);
     }
 
-    if (current !== root) {
-        return [];
-    }
+    return current === root ? {nodes, candidates} : undefined;
+}
+
+function formatRml(text: string, unit: string): FormattingEdit[] {
+    const indentation = collectRmlIndentation(text);
+    if (!indentation) return [];
 
     // Text may appear after nested tags. Decide which subtrees are safe only after scanning.
-    for (const node of nodes) {
+    for (const node of indentation.nodes) {
         node.preserve ||= node.parent?.preserve ?? false;
     }
-    return candidates.flatMap(({offset, depth, context}) => {
+    return indentation.candidates.flatMap(({offset, depth, context}) => {
         const edit = context.preserve ? undefined : indentLine(text, offset, depth, unit);
         return edit ? [edit] : [];
     });
+}
+
+function continuesRcssLine(line: string, offset: number): boolean {
+    return /[\r\n]/.test(line.charAt(offset));
+}
+
+function* scanRcssQuote(line: string, cursor: number, state: RcssState): Generator<string, number> {
+    for (; cursor < line.length; cursor++) {
+        if (line[cursor] === '\\') {
+            state.continued = continuesRcssLine(line, cursor + 1);
+            yield '\\';
+            cursor++;
+        } else if (line[cursor] === state.quote) {
+            state.quote = '';
+            return cursor + 1;
+        }
+    }
+    return cursor;
 }
 
 // Yield only characters that can affect structural indentation. Lexical state
 // survives the line so a continued string or comment cannot introduce braces.
 function* scanRcssLine(line: string, cursor: number, state: RcssState): Generator<string> {
     state.continued = false;
-    for (; cursor < line.length; cursor++) {
+    while (cursor < line.length) {
         const character = line.charAt(cursor);
-        const next = line[cursor + 1];
         if (state.inComment) {
             const end = line.indexOf('*/', cursor);
             if (end === -1) {
                 return;
             }
             state.inComment = false;
-            cursor = end + 1;
-            continue;
-        }
-        if (character === '\\') {
-            state.continued = next === '\r' || next === '\n';
-            yield character;
-            cursor++;
-            continue;
-        }
-        if (state.quote === character) {
-            state.quote = '';
+            cursor = end + 2;
             continue;
         }
         if (state.quote) {
+            cursor = yield* scanRcssQuote(line, cursor, state);
             continue;
         }
-        if (character === '/' && next === '*') {
+        if (line.startsWith('/*', cursor)) {
             state.inComment = true;
-            cursor++;
+            cursor += 2;
             continue;
         }
-        if (character === '"' || character === "'") {
+        if (character === '\\') {
+            cursor++;
+            state.continued = continuesRcssLine(line, cursor);
+        } else if (rcssQuotes.has(character)) {
             state.quote = character;
         }
         yield character;
+        cursor++;
     }
 }
 

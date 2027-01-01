@@ -6,9 +6,7 @@ const root = path.resolve(__dirname, '..', '..');
 const scratchRoot = process.env.CODEX_BUILD_OUT ?? root;
 fs.mkdirSync(scratchRoot, { recursive: true });
 
-function findCode(): string {
-    if (process.env.RMLUI_VSCODE_PATH) return process.env.RMLUI_VSCODE_PATH;
-    if (process.platform !== 'win32') return 'code';
+function findWindowsCode(): string {
     const result = spawnSync('where.exe', ['code.cmd'], { encoding: 'utf8' });
     const executable = result.stdout?.trim().split(/\r?\n/)
         .filter(Boolean)
@@ -16,6 +14,10 @@ function findCode(): string {
         .find((candidate) => fs.existsSync(candidate));
     if (!executable) throw new Error('Set RMLUI_VSCODE_PATH to the path to Code.exe.');
     return executable;
+}
+
+function findCode(): string {
+    return process.env.RMLUI_VSCODE_PATH || (process.platform === 'win32' ? findWindowsCode() : 'code');
 }
 
 const directory = fs.mkdtempSync(path.join(scratchRoot, '.rmlui-host-'));

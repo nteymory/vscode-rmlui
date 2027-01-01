@@ -384,22 +384,24 @@ function attributeSuggestions(
     const literalItems = [...candidates.values()]
         .filter(attribute => attribute.name.toLowerCase().startsWith(prefix) && !existing.has(attribute.name))
         .map(attribute => asItem(attribute, 'attribute', start, end));
-    return literalItems.concat(bindingSuggestions(text, { start, end }, prefix, existing, active));
+    return literalItems.concat(bindingSuggestions({ start, end }, prefix, existing, active));
 }
 
 function bindingSuggestions(
-    text: string, { start, end }: OffsetRange, prefix: string, existing: Set<string>, active?: AttributeToken
+    { start, end }: OffsetRange, prefix: string, existing: Set<string>, active?: AttributeToken
 ): RmlCompletion[] {
     const suggestions: RmlCompletion[] = [];
+    const activeName = active?.name ?? '';
+    const matchingPatterns = bindingPatterns.filter(({ base }) => base.startsWith(prefix) || prefix.startsWith(base));
     const valueSuffix = active?.value ? '$0' : '="$0"';
-    for (const { entry, base, placeholder } of bindingPatterns) {
-        if (!base.startsWith(prefix) && !prefix.startsWith(base)) continue;
-        const matchesFamily = active?.name.slice(0, base.length).toLowerCase() === base;
-        const typedSuffix = matchesFamily ? text.slice(start + base.length, end) : '';
+    for (const { entry, base, placeholder } of matchingPatterns) {
+        const matchesFamily = activeName.slice(0, base.length).toLowerCase() === base;
+        const typedSuffix = matchesFamily ? activeName.slice(base.length) : '';
         const suffix = typedSuffix || placeholder;
-        if (existing.has(base + suffix)) continue;
+        const filterText = base + suffix;
+        if (existing.has(filterText)) continue;
         const snippet = base + '${1:' + suffix + '}' + valueSuffix;
-        suggestions.push(asItem(entry, 'attribute', start, end, { snippet, filterText: base + suffix }));
+        suggestions.push(asItem(entry, 'attribute', start, end, { snippet, filterText }));
     }
     return suggestions;
 }

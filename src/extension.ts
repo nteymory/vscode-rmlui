@@ -101,9 +101,9 @@ const completionKinds = {
     selector: vscode.CompletionItemKind.Keyword,
 };
 
-function completionText(item: Completion, unquoted: boolean | undefined): string | vscode.SnippetString | undefined {
-    if (item.snippet) return new vscode.SnippetString(item.snippet);
-    return unquoted && item.kind === 'property' ? item.insertText?.trimEnd() : item.insertText;
+function plainCompletionText(item: Completion, unquoted: boolean | undefined): string | undefined {
+    if (item.kind !== 'property' || !unquoted) return item.insertText;
+    return item.insertText?.trimEnd();
 }
 
 function provideCompletionItems(document: vscode.TextDocument, position: vscode.Position) {
@@ -113,6 +113,7 @@ function provideCompletionItems(document: vscode.TextDocument, position: vscode.
     const items: readonly Completion[] = style
         ? rcss.complete(style.text, style.fromDocument(offset), style.options)
         : rml.getRmlCompletions(text, offset);
+    const unquoted = style?.unquoted;
 
     return items.flatMap((item) => {
         const target = itemRange(document, item, style);
@@ -121,7 +122,7 @@ function provideCompletionItems(document: vscode.TextDocument, position: vscode.
         const completion = new vscode.CompletionItem(item.label, completionKinds[item.kind]);
         completion.range = target;
         completion.filterText = item.filterText;
-        completion.insertText = completionText(item, style?.unquoted);
+        completion.insertText = item.snippet ? new vscode.SnippetString(item.snippet) : plainCompletionText(item, unquoted);
         completion.documentation = documentation(item);
         return [completion];
     });
@@ -202,13 +203,13 @@ function provideDocumentLinks(document: vscode.TextDocument) {
     });
 }
 
-function foldingRegions(document: vscode.TextDocument, text: string, markup: boolean): vscode.FoldingRange[] {
-    const regionMarkers = markup
-        ? /^[ \t]*<!--[ \t]*#(region|endregion)\b[^\r\n]*-->/gm
-        : /^[ \t]*\/\*[ \t]*#(region|endregion)\b[^\r\n]*\*\//gm;
+const rmlRegionMarkers = /^[ \t]*<!--[ \t]*#(region|endregion)\b[^\r\n]*-->/gm;
+const rcssRegionMarkers = /^[ \t]*\/\*[ \t]*#(region|endregion)\b[^\r\n]*\*\//gm;
+
+function foldingRegions(document: vscode.TextDocument, text: string, markers: RegExp): vscode.FoldingRange[] {
     const folds: vscode.FoldingRange[] = [];
     const regionStarts: number[] = [];
-    for (const match of text.matchAll(regionMarkers)) {
+    for (const match of text.matchAll(markers)) {
         const line = document.positionAt(match.index).line;
         if (match[1] === 'region') {
             regionStarts.push(line);
@@ -220,8 +221,7 @@ function foldingRegions(document: vscode.TextDocument, text: string, markup: boo
     return folds;
 }
 
-function foldingSpans(text: string, markup: boolean): { start: number; end: number }[] {
-    if (!markup) return rcss.getRcssFolds(text);
+function rmlFoldingSpans(text: string): { start: number; end: number }[] {
     const spans = rml.getRmlFolds(text);
     for (const style of rml.getInlineRcssRegions(text)) {
         if (style.kind !== 'style-element') continue;
@@ -232,17 +232,30 @@ function foldingSpans(text: string, markup: boolean): { start: number; end: numb
     return spans;
 }
 
+function toLineFolds(document: vscode.TextDocument, spans: readonly { start: number; end: number }[]) {
+    const folds = new Map<number, vscode.FoldingRange>();
+    for (const span of spans) {
+        const start = document.positionAt(span.start).line;
+        const end = document.positionAt(span.end).line;
+        if (end <= start) continue;
+        const existing = folds.get(start);
+        if (existing) {
+            existing.end = Math.max(existing.end, end);
+        } else {
+            folds.set(start, new vscode.FoldingRange(start, end));
+        }
+    }
+    return folds;
+}
+
 function provideFoldingRanges(document: vscode.TextDocument): vscode.FoldingRange[] | undefined {
     if (!accepts(document)) return;
     const text = document.getText();
-    const markup = document.languageId === 'rml';
-    const folds = new Map<number, vscode.FoldingRange>();
-    for (const span of foldingSpans(text, markup)) {
-        const start = document.positionAt(span.start).line;
-        const end = document.positionAt(span.end).line;
-        if (end > (folds.get(start)?.end ?? start)) folds.set(start, new vscode.FoldingRange(start, end));
-    }
-    for (const region of foldingRegions(document, text, markup)) {
+    const mode = document.languageId === 'rml'
+        ? { spans: rmlFoldingSpans, markers: rmlRegionMarkers }
+        : { spans: rcss.getRcssFolds, markers: rcssRegionMarkers };
+    const folds = toLineFolds(document, mode.spans(text));
+    for (const region of foldingRegions(document, text, mode.markers)) {
         folds.set(region.start, region);
     }
     return [...folds.values()].sort((first, second) => first.start - second.start);

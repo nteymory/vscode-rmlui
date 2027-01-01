@@ -39,9 +39,8 @@ test('RML completion handles quoted, unquoted, and multiline attribute positions
     assert.deepEqual(completions('<progress title="a <r¦" />'), []);
 });
 
-test('binding families have snippets, concrete suffixes and hover for custom names', () => {
+test('binding completion snippets preserve existing suffixes and assignments', () => {
     const classes = completions('<p class="danger selected"/><span data-class-da¦/>');
-    assert.ok(classes.some(item => item.label === 'data-class-danger'));
     const pattern = classes.find(item => item.label === 'data-class-*');
     assert.equal(pattern?.snippet, 'data-class-${1:da}="$0"');
     assert.equal(pattern?.filterText, 'data-class-da');
@@ -50,17 +49,25 @@ test('binding families have snippets, concrete suffixes and hover for custom nam
     const insidePrefix = completions('<p data-cl¦ass-modifier="enabled"/>').find(item => item.label === 'data-class-*');
     assert.equal(insidePrefix?.snippet, 'data-class-${1:modifier}$0');
     assert.equal(insidePrefix?.filterText, 'data-class-modifier');
+});
+
+test('binding completions offer concrete suffixes and skip duplicate attributes', () => {
+    assert.ok(completions('<p class="danger selected"/><span data-class-da¦/>')
+        .some(item => item.label === 'data-class-danger'));
     const duplicate = completions('<div data-event-click="foo" data-event-cli¦ck/>');
     assert.ok(duplicate.every(item => !['data-event-click', 'data-event-*'].includes(item.label)));
     assert.ok(completions('<img data-attr-sp¦/>').some(item => item.label === 'data-attr-sprite'));
     assert.ok(completions('<p data-style-image-col¦/>').some(item => item.label === 'data-style-image-color'));
     assert.ok(completions('<button data-event-ch¦/>').some(item => item.label === 'data-event-change'));
-    for (const name of ['data-attr-custom', 'data-attrif-custom', 'data-class-custom',
-        'data-alias-custom', 'data-style-custom', 'data-event-custom-signal']) {
-        const hover = atCursor(`<widget ${name.slice(0, 7)}¦${name.slice(7)}='value' />`, getRmlHover);
-        assert.equal(hover?.label, name);
-        assert.ok(hover?.references?.length);
-    }
+});
+
+test.each([
+    'data-attr-custom', 'data-attrif-custom', 'data-class-custom',
+    'data-alias-custom', 'data-style-custom', 'data-event-custom-signal'
+])('binding hover documents %s', (name) => {
+    const hover = atCursor(`<widget ${name.slice(0, 7)}¦${name.slice(7)}='value' />`, getRmlHover);
+    assert.equal(hover?.label, name);
+    assert.ok(hover?.references?.length);
 });
 
 test('attribute behavior preserves key and binding modifier case while matching tag and completion prefixes', () => {

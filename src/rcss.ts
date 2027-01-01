@@ -59,6 +59,8 @@ interface Statement extends TextRange {
     conditions?: readonly TextRange[];
 }
 
+type DeclarationSpan = Pick<Statement, 'start' | 'end' | 'colon' | 'container'>;
+
 interface Group {
     first: '(' | '[';
     index: number;
@@ -95,6 +97,7 @@ const propertyNames = new Map(properties.map(entry => [entry.name, entry]));
 const directives = new Map(data.atDirectives.map(entry => [entry.name, entry]));
 const pseudos: readonly Entry[] = [...data.pseudoClasses, ...data.pseudoElements];
 const functionalPseudos = new Set([':not', ':nth-child', ':nth-last-child', ':nth-of-type', ':nth-last-of-type']);
+const closingDelimiter = { '(': ')', '[': ']' } as const;
 const descriptors: Readonly<Record<string, readonly Entry[] | undefined>> = data.atRuleDescriptors;
 const mediaFeatures: readonly Entry[] = data.mediaFeatures;
 const lengthUnits = ['px', 'dp', 'vw', 'vh', 'em', 'rem', 'in', 'cm', 'mm', 'pt', 'pc'];
@@ -248,7 +251,7 @@ function scanGroup(
         return true;
     }
     const current = groups.at(-1);
-    if ((first === ')' && current?.first === '(') || (first === ']' && current?.first === '[')) {
+    if (current && first === closingDelimiter[current.first]) {
         groups.pop();
         if (first === ')' && !groups.length) closeParenthesis(current.index + 1, index);
         return true;
@@ -305,22 +308,7 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
         return next - 1;
     }
 
-    for (let index = 0; index < text.length; index++) {
-        if (offset === index) {
-            cursor = { group: groups.at(-1) };
-        }
-        const protectedSpan = protectedToken(text, index);
-        if (!protectedSpan?.startsWithComment && firstContent === -1 && text[index].trim()) {
-            firstContent = index;
-        }
-        if (protectedSpan) {
-            index = skipProtected(index, protectedSpan);
-            continue;
-        }
-
-        if (scanGroup(text, index, start, groups, recordCondition) || groups.length) {
-            continue;
-        }
+    function consumeBoundary(index: number): void {
         switch (text[index]) {
             case ':':
                 if (colon === -1) colon = index;
@@ -338,6 +326,25 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
             case ';':
                 finish(index, ';');
                 break;
+        }
+    }
+
+    function observeToken(index: number, protectedSpan: ProtectedToken | undefined): void {
+        if (offset === index) cursor = { group: groups.at(-1) };
+        if (!protectedSpan?.startsWithComment && firstContent === -1 && text[index].trim()) {
+            firstContent = index;
+        }
+    }
+
+    for (let index = 0; index < text.length; index++) {
+        const protectedSpan = protectedToken(text, index);
+        observeToken(index, protectedSpan);
+        if (protectedSpan) {
+            index = skipProtected(index, protectedSpan);
+            continue;
+        }
+        if (!scanGroup(text, index, start, groups, recordCondition) && !groups.length) {
+            consumeBoundary(index);
         }
     }
     finish(text.length, '');
@@ -370,24 +377,38 @@ function declaredVariables(parsed: ScanResult): Entry[] {
     return [...names].map(customVariable);
 }
 
-function valueEntries(property: Entry | undefined, parsed: ScanResult, functionCall: boolean, includeVariables: boolean): readonly Entry[] {
-    let entries = property?.values || [];
-    const names = parsed.atNames.get(property?.name === 'decorator' ? '@decorator' : '@keyframes');
-    if (names && property && ['decorator', 'animation'].includes(property.name)) {
-        entries = entries.concat([...names].map(name => ({
-            name, description: 'Named RCSS definition in this stylesheet.', caseSensitive: true
-        })));
-    }
-    if (includeVariables && !entries.some(entry => entry.name === 'var()')) {
-        entries = entries.concat(variables);
-    }
-    return entries.map(value => ({
+const namedValueRules = new Map([['decorator', '@decorator'], ['animation', '@keyframes']]);
+
+function namedValues(property: Entry | undefined, parsed: ScanResult): Entry[] {
+    const rule = namedValueRules.get(property?.name ?? '');
+    if (!rule) return [];
+    return Array.from(parsed.atNames.get(rule) ?? [], name => ({
+        name, description: 'Named RCSS definition in this stylesheet.', caseSensitive: true
+    }));
+}
+
+function valueCompletion(value: Entry, property: Entry | undefined, functionCall: boolean): Entry {
+    const completion: Entry = {
         ...value,
         description: value.description ?? property?.description,
         references: value.references || property?.references,
-        insertText: value.name.endsWith('()') && functionCall ? value.name.slice(0, -2) : value.name,
-        snippet: value.name.endsWith('()') && !functionCall ? value.name.slice(0, -2) + '($1)$0' : undefined,
-    }));
+        insertText: value.name,
+        snippet: undefined,
+    };
+    if (!value.name.endsWith('()')) return completion;
+
+    const name = value.name.slice(0, -2);
+    if (functionCall) completion.insertText = name;
+    else completion.snippet = name + '($1)$0';
+    return completion;
+}
+
+function valueEntries(property: Entry | undefined, parsed: ScanResult, functionCall: boolean, includeVariables: boolean): readonly Entry[] {
+    const entries = [...(property?.values ?? []), ...namedValues(property, parsed)];
+    if (includeVariables && !entries.some(entry => entry.name === 'var()')) {
+        entries.push(variables);
+    }
+    return entries.map(value => valueCompletion(value, property, functionCall));
 }
 
 function word(text: string, offset: number, span: TextRange): Token {
@@ -448,74 +469,113 @@ function ruleContext(
 ): CompletionContext | undefined {
     const { text, cursor: { group } } = parsed;
     const header = span.header;
-    if (header && offset >= header.start && offset <= header.end) {
-        if (forCompletion && header.name.length !== header.end - header.start) {
-            return;
-        }
-        const token = { prefix: text.slice(header.start, offset), value: header.name, start: header.start, end: header.end };
-        return { kind: 'atRule', token, entries: data.atDirectives };
+    if (!header) {
+        return !group || group.functionName === 'not' ? selectorContext(text, offset, span) : undefined;
     }
-    if (header?.name === '@media' && group?.first === '(' && group.index >= header.end) {
-        const start = group.index + 1;
-        const closing = text.indexOf(')', start);
-        const end = closing === -1 ? span.end : Math.min(closing, span.end);
-        const colon = text.indexOf(':', start);
-        return declarationContext(parsed, offset, { start, end, colon: colon < end ? colon : -1, container: '@media' }, options);
+    if (offset >= header.start && offset <= header.end) {
+        return directiveContext(text, offset, header, forCompletion);
     }
-    if (!header && (!group || group.functionName === 'not')) {
-        return selectorContext(text, offset, span);
+    if (header.name !== '@media') return;
+    const feature = mediaFeatureSpan(text, group, span.end, header.end);
+    if (feature) return declarationContext(parsed, offset, feature, options);
+}
+
+function directiveContext(text: string, offset: number, header: AtRuleHeader, forCompletion: boolean): CompletionContext | undefined {
+    const { start, end, name } = header;
+    if (forCompletion && name.length !== end - start) {
+        return;
     }
+    return { kind: 'atRule', token: { prefix: text.slice(start, offset), value: name, start, end }, entries: data.atDirectives };
+}
+
+function mediaFeatureSpan(
+    text: string, group: Group | undefined, statementEnd: number, headerEnd: number
+): DeclarationSpan | undefined {
+    if (group?.first !== '(' || group.index < headerEnd) return;
+    const start = group.index + 1;
+    const closing = text.indexOf(')', start);
+    const end = closing === -1 ? statementEnd : Math.min(closing, statementEnd);
+    const colon = text.indexOf(':', start);
+    return { start, end, colon: colon < end ? colon : -1, container: '@media' };
+}
+
+function valueContext(
+    parsed: ScanResult, span: Statement, offset: number, options: RcssOptions
+): CompletionContext | undefined {
+    const group = parsed.cursor.group;
+    if (!group) {
+        return declarationContext(parsed, offset, span, options);
+    }
+    if (group.functionName !== 'var') {
+        return;
+    }
+    const start = group.index + 1;
+    if (span.colon >= 0 && !parsed.text.slice(start, offset).includes(',')) {
+        return { kind: 'value', token: word(parsed.text, offset, { ...span, start }), entries: declaredVariables(parsed) };
+    }
+    return declarationContext(parsed, offset, span, options);
+}
+
+function activeStatement(text: string, parsed: ScanResult, offset: number, forCompletion: boolean): Statement | undefined {
+    const { blocked, group } = parsed.cursor;
+    if (blocked || group?.first === '[') return;
+    const span = parsed.spans.find(statement => statement.start <= offset && offset <= statement.end);
+    if (!span) return;
+    if (forCompletion && wordTouchesJoinedFragment(text, word(parsed.text, offset, span), span.comments)) return;
+    return span;
 }
 
 function context(text: string, offset: number, options: RcssOptions, forCompletion = false): CompletionContext | undefined {
-    if (!Number.isInteger(offset) || offset < 0 || offset > text.length) {
-        return;
-    }
+    if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return;
     const parsed = scan(text, options.inline, offset);
-    const span = parsed.spans.find(statement => statement.start <= offset && offset <= statement.end);
-    const { blocked, group } = parsed.cursor;
-    if (!span || blocked || group?.first === '[') {
+    const span = activeStatement(text, parsed, offset, forCompletion);
+    if (!span) return;
+    return span.container === 'rules'
+        ? ruleContext(parsed, span, offset, options, forCompletion)
+        : valueContext(parsed, span, offset, options);
+}
+
+function normalizePropertyName(container: string, name: string): string {
+    return container === '@media' ? name.toLowerCase() : name;
+}
+
+function isVariableName(container: string, name: string): boolean {
+    return container === 'declarations' && /^--[\w-]+$/.test(name);
+}
+
+function propertyNameContext(
+    text: string, offset: number, span: DeclarationSpan, entries: readonly Entry[]
+): CompletionContext | undefined {
+    const end = span.colon === -1 ? span.end : span.colon;
+    const token = word(text, offset, { start: span.start, end });
+    if (text.slice(span.start, token.start).trim() || text.slice(token.end, end).trim()) {
         return;
     }
-    if (forCompletion && wordTouchesJoinedFragment(text, word(parsed.text, offset, span), span.comments)) {
-        return;
-    }
-    if (span.container === 'rules') {
-        return ruleContext(parsed, span, offset, options, forCompletion);
-    }
-    if (group?.functionName === 'var' && !parsed.text.slice(group.index + 1, offset).includes(',') && span.colon >= 0) {
-        return { kind: 'value', token: word(parsed.text, offset, { ...span, start: group.index + 1 }), entries: declaredVariables(parsed) };
-    }
-    if (!group || group.functionName === 'var') {
-        return declarationContext(parsed, offset, span, options);
-    }
+    const properties = isVariableName(span.container, token.value)
+        ? entries.concat(customVariable(token.value))
+        : entries;
+    const suffix = span.colon === -1 ? ': ' : '';
+    return {
+        kind: 'property',
+        token: { ...token, value: normalizePropertyName(span.container, token.value) },
+        entries: properties.map(entry => ({ ...entry, insertText: entry.name + suffix })),
+    };
 }
 
 function declarationContext(
     parsed: ScanResult,
     offset: number,
-    span: Pick<Statement, 'start' | 'end' | 'colon' | 'container'>,
+    span: DeclarationSpan,
     options: RcssOptions
 ): CompletionContext | undefined {
     const text = parsed.text;
     const entries = propertyEntries(span.container, options);
-    const normalizeName = span.container === '@media' ? (name: string) => name.toLowerCase() : (name: string) => name;
     if (span.colon === -1 || offset <= span.colon) {
-        const token = word(text, offset, { ...span, end: span.colon === -1 ? span.end : span.colon });
-        if (text.slice(span.start, token.start).trim() || text.slice(token.end, span.colon === -1 ? span.end : span.colon).trim()) {
-            return;
-        }
-        const variable = span.container === 'declarations' && /^--[\w-]+$/.test(token.value);
-        const properties = variable ? entries.concat(customVariable(token.value)) : entries;
-        return {
-            kind: 'property',
-            token: { ...token, value: normalizeName(token.value) },
-            entries: properties.map(entry => ({ ...entry, insertText: span.colon === -1 ? entry.name + ': ' : entry.name }))
-        };
+        return propertyNameContext(text, offset, span, entries);
     }
-    const name = normalizeName(text.slice(span.start, span.colon).trim());
+    const name = normalizePropertyName(span.container, text.slice(span.start, span.colon).trim());
     const property = entries.find(entry => entry.name === name);
-    if (!property && !(span.container === 'declarations' && /^--[\w-]+$/.test(name))) {
+    if (!property && !isVariableName(span.container, name)) {
         return;
     }
     const token = word(text, offset, { ...span, start: span.colon + 1 });
@@ -604,11 +664,23 @@ function expectedNumericValues(units: readonly string[]): string[] {
     return descriptions;
 }
 
-function validateValue(property: Entry | undefined, raw: string): { expected: string[]; suggestion?: string } | undefined {
-    const type = property?.valueType;
-    if (!property || !type) {
-        return;
-    }
+interface InvalidValue {
+    expected: string[];
+    suggestion?: string;
+}
+
+function invalidValue(
+    candidate: { value: string; quoted: boolean }, keywords: string[], units?: readonly string[]
+): InvalidValue | undefined {
+    const expected = units ? keywords.concat(expectedNumericValues(units)) : keywords;
+    if (!expected.length) return;
+    return { expected, suggestion: candidate.quoted ? undefined : similarName(candidate.value, keywords) };
+}
+
+function validateValue(property: Entry, raw: string): InvalidValue | undefined {
+    const type = property.valueType;
+    if (!type) return;
+
     const units = numericUnits[type];
     if (type !== 'keyword' && !units) {
         return;
@@ -616,15 +688,10 @@ function validateValue(property: Entry | undefined, raw: string): { expected: st
     const candidate = checkableValue(raw);
     if (!candidate) return;
 
-    const { value, quoted } = candidate;
-    const keywords = (property.values || []).map(entry => entry.name);
-    if (keywords.includes(value) || units && !rejectsNumericValue(value, type, units)) {
-        return;
-    }
-    const expected = units ? keywords.concat(expectedNumericValues(units)) : keywords;
-    if (expected.length) {
-        return { expected, suggestion: quoted ? undefined : similarName(value, keywords) };
-    }
+    const keywords = (property.values ?? []).map(entry => entry.name);
+    if (keywords.includes(candidate.value)) return;
+    if (units && !rejectsNumericValue(candidate.value, type, units)) return;
+    return invalidValue(candidate, keywords, units);
 }
 
 function diagnosticText(text: string, range: TextRange, comments: readonly TextRange[] = []): string {
@@ -706,36 +773,41 @@ function collectMediaWarnings(source: string, masked: string, span: Statement, d
     }
 }
 
+function declarationProperty(container: string, name: string): Entry | undefined {
+    return container === 'declarations'
+        ? propertyNames.get(name)
+        : descriptors[container]?.find(entry => entry.name === name);
+}
+
+function unknownDeclarationWarning(
+    container: string, name: string, range: TextRange, configured: ReadonlySet<string>
+): RcssDiagnostic | undefined {
+    if (container === 'declarations' && !configured.has(name)) {
+        return unknownNameWarning('unknown-property', name, range, `Unknown RCSS property '${name}'.`, [...propertyNames.keys()]);
+    }
+    if (container === '@font-face') {
+        return unknownNameWarning('unknown-property', name, range, `Unknown @font-face descriptor '${name}'.`,
+            descriptors[container]?.map(entry => entry.name) ?? []);
+    }
+}
+
 function declarationWarning(
     source: string, masked: string, span: Statement, configured: ReadonlySet<string>
 ): RcssDiagnostic | undefined {
-    const isDeclaration = span.container === 'declarations';
-    const blockDescriptors = descriptors[span.container];
-    if (span.colon < 0 || !isDeclaration && !blockDescriptors) {
-        return;
-    }
-    const range = trimmed(masked, span.start, span.colon);
-    const name = diagnosticText(source, range, span.comments);
+    const { container, colon, comments } = span;
+    if (colon < 0 || container !== 'declarations' && !descriptors[container]) return;
+
+    const range = trimmed(masked, span.start, colon);
+    const name = diagnosticText(source, range, comments);
     if (!/^[\w-]+$/.test(name) || name.startsWith('--')) {
         return;
     }
-    const valueRange = trimmed(masked, span.colon + 1, span.end);
-    const value = diagnosticText(source, valueRange, span.comments);
-    if (!value) {
-        return;
-    }
-    const property = isDeclaration ? propertyNames.get(name) : blockDescriptors?.find(entry => entry.name === name);
-    if (!property) {
-        if (isDeclaration && !configured.has(name)) {
-            return unknownNameWarning('unknown-property', name, range, `Unknown RCSS property '${name}'.`, [...propertyNames.keys()]);
-        }
-        if (span.container === '@font-face') {
-            return unknownNameWarning('unknown-property', name, range, `Unknown @font-face descriptor '${name}'.`,
-                blockDescriptors?.map(entry => entry.name) ?? []);
-        }
-        return;
-    }
-    return valueWarning(property, value, valueRange);
+    const valueRange = trimmed(masked, colon + 1, span.end);
+    const value = diagnosticText(source, valueRange, comments);
+    if (!value) return;
+
+    const property = declarationProperty(container, name);
+    return property ? valueWarning(property, value, valueRange) : unknownDeclarationWarning(container, name, range, configured);
 }
 
 export function diagnose(text: string, options: RcssOptions = {}): RcssDiagnostic[] {
