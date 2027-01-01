@@ -64,6 +64,11 @@ interface Group {
     functionName?: string;
 }
 
+interface ProtectedToken {
+    comment: boolean;
+    end: number;
+}
+
 interface ScanResult {
     text: string;
     spans: Statement[];
@@ -181,6 +186,54 @@ function quoteEnd(text: string, start: number): number {
     return -1;
 }
 
+function recordDefinition(
+    text: string, statement: Statement, definitions: Map<string, Set<string>>
+): void {
+    const { header, comments, end } = statement;
+    if (header?.name !== '@keyframes' && header?.name !== '@decorator') {
+        return;
+    }
+    const argument = diagnosticText(text, { start: header.end, end }, comments);
+    const name = /^[\w-]+/.exec(argument.trimStart())?.[0];
+    if (name) {
+        const names = definitions.get(header.name) ?? new Set<string>();
+        names.add(name);
+        definitions.set(header.name, names);
+    }
+}
+
+function protectedToken(text: string, index: number): ProtectedToken | undefined {
+    switch (text[index]) {
+        case '/': {
+            if (text[index + 1] !== '*') return;
+            const closing = text.indexOf('*/', index + 2);
+            return { comment: true, end: closing === -1 ? -1 : closing + 2 };
+        }
+        case '"':
+        case "'":
+            return { comment: false, end: quoteEnd(text, index) };
+        case '\\':
+            return { comment: false, end: Math.min(index + 2, text.length) };
+    }
+}
+
+function scanGroup(
+    text: string, index: number, start: number, groups: Group[]
+): boolean {
+    const first = text[index];
+    if (first === '(' || first === '[') {
+        const functionName = first === '(' ? text.slice(nameStart(text, index, start), index) : undefined;
+        groups.push({ first, index, functionName });
+        return true;
+    }
+    const current = groups.at(-1)?.first;
+    if ((first === ')' && current === '(') || (first === ']' && current === '[')) {
+        groups.pop();
+        return true;
+    }
+    return false;
+}
+
 // Keep offsets in the original document by masking comments with spaces. Delimiters in
 // strings, parenthesized values, and attribute selectors must not end a statement.
 function scan(text: string, inline = false, offset = -1): ScanResult {
@@ -209,62 +262,52 @@ function scan(text: string, inline = false, offset = -1): ScanResult {
         return statement;
     }
 
+    function skipProtected(index: number, { comment, end }: ProtectedToken): number {
+        const next = end === -1 ? text.length : end;
+        if (comment) {
+            (comments ??= []).push({ start: index, end: next });
+            chunks.push(text.slice(previousComment, index), ' '.repeat(next - index));
+            previousComment = next;
+        }
+        if (offset > index && (end === -1 || offset < end)) {
+            cursor = { blocked: true };
+        }
+        return next - 1;
+    }
+
     for (let index = 0; index < text.length; index++) {
-        const first = text[index];
         if (offset === index) {
             cursor = { group: groups.at(-1) };
         }
-        const comment = first === '/' && text[index + 1] === '*';
-        if (!comment && firstContent === -1 && first.trim()) {
+        const protectedSpan = protectedToken(text, index);
+        if (!protectedSpan?.comment && firstContent === -1 && text[index].trim()) {
             firstContent = index;
         }
-        if (comment || first === '"' || first === "'" || first === '\\') {
-            let end;
-            if (comment) {
-                const closing = text.indexOf('*/', index + 2);
-                end = closing === -1 ? -1 : closing + 2;
-                const commentEnd = end === -1 ? text.length : end;
-                (comments ??= []).push({ start: index, end: commentEnd });
-                chunks.push(text.slice(previousComment, index), ' '.repeat(commentEnd - index));
-                previousComment = commentEnd;
-            } else {
-                end = first === '\\' ? Math.min(index + 2, text.length) : quoteEnd(text, index);
-            }
-            if (offset > index && (end === -1 || offset < end)) {
-                cursor = { blocked: true };
-            }
-            index = (end === -1 ? text.length : end) - 1;
+        if (protectedSpan) {
+            index = skipProtected(index, protectedSpan);
             continue;
         }
 
-        if (first === '(' || first === '[') {
-            const functionName = first === '(' ? text.slice(nameStart(text, index, start), index) : undefined;
-            groups.push({ first, index, functionName });
-        } else if ((first === ')' && groups.at(-1)?.first === '(') || (first === ']' && groups.at(-1)?.first === '[')) {
-            groups.pop();
-        } else if (!groups.length) {
-            if (first === ':' && colon === -1) {
-                colon = index;
-            } else if (first === '{') {
-                const { container, header, comments } = finish(index, '{');
-                if (header?.name === '@keyframes' || header?.name === '@decorator') {
-                    const argument = diagnosticText(text, { start: header.end, end: index }, comments);
-                    const name = /^[\w-]+/.exec(argument.trimStart())?.[0];
-                    if (name) {
-                        const names = atNames.get(header.name) || new Set();
-                        names.add(name);
-                        atNames.set(header.name, names);
-                    }
-                }
-                blocks.push(bodyType(container, header));
-            } else if (first === '}') {
-                finish(index, '}');
-                if (blocks.length > 1) {
-                    blocks.pop();
-                }
-            } else if (first === ';') {
-                finish(index, ';');
+        if (scanGroup(text, index, start, groups) || groups.length) {
+            continue;
+        }
+        switch (text[index]) {
+            case ':':
+                if (colon === -1) colon = index;
+                break;
+            case '{': {
+                const statement = finish(index, '{');
+                recordDefinition(text, statement, atNames);
+                blocks.push(bodyType(statement.container, statement.header));
+                break;
             }
+            case '}':
+                finish(index, '}');
+                if (blocks.length > 1) blocks.pop();
+                break;
+            case ';':
+                finish(index, ';');
+                break;
         }
     }
     finish(text.length, '');
@@ -345,6 +388,48 @@ function wordTouchesCommentFragment(text: string, token: Token, comments: readon
     return before < token.start && nameChar(text, before - 1);
 }
 
+function selectorContext(text: string, offset: number, span: Statement): CompletionContext | undefined {
+    const token = word(text, offset, span);
+    const colonPrefix = /:{1,2}$/.exec(text.slice(span.start, token.start))?.[0];
+    if (!colonPrefix || text[token.start - colonPrefix.length - 1] === '\\') {
+        return;
+    }
+    token.start -= colonPrefix.length;
+    token.prefix = colonPrefix + token.prefix;
+    token.value = colonPrefix + token.value;
+    const hasArguments = text.slice(token.end, span.end).trimStart().startsWith('(');
+    const entries = pseudos.map(entry => ({
+        ...entry,
+        insertText: entry.name,
+        snippet: !hasArguments && functionalPseudos.has(entry.name) ? entry.name + '($1)$0' : undefined,
+    }));
+    return { kind: 'selector', token, entries };
+}
+
+function ruleContext(
+    parsed: ScanResult, span: Statement, offset: number, options: RcssOptions, forCompletion: boolean
+): CompletionContext | undefined {
+    const { text, cursor: { group } } = parsed;
+    const header = span.header;
+    if (header && offset >= header.start && offset <= header.end) {
+        if (forCompletion && header.name.length !== header.end - header.start) {
+            return;
+        }
+        const token = { prefix: text.slice(header.start, offset), value: header.name, start: header.start, end: header.end };
+        return { kind: 'atRule', token, entries: data.atDirectives };
+    }
+    if (header?.name === '@media' && group?.first === '(' && group.index >= header.end) {
+        const start = group.index + 1;
+        const closing = text.indexOf(')', start);
+        const end = closing === -1 ? span.end : Math.min(closing, span.end);
+        const colon = text.indexOf(':', start);
+        return declarationContext(parsed, offset, { start, end, colon: colon < end ? colon : -1, container: '@media' }, options);
+    }
+    if (!header && (!group || group.functionName === 'not')) {
+        return selectorContext(text, offset, span);
+    }
+}
+
 function context(text: string, offset: number, options: RcssOptions, forCompletion = false): CompletionContext | undefined {
     if (!Number.isInteger(offset) || offset < 0 || offset > text.length) {
         return;
@@ -359,44 +444,11 @@ function context(text: string, offset: number, options: RcssOptions, forCompleti
         && wordTouchesCommentFragment(text, word(parsed.text, offset, span), span.comments)) {
         return;
     }
-    text = parsed.text;
     if (span.container === 'rules') {
-        const header = span.header;
-        if (header && offset >= header.start && offset <= header.end) {
-            if (forCompletion && header.name.length !== header.end - header.start) {
-                return;
-            }
-            const token = { prefix: text.slice(header.start, offset), value: header.name, start: header.start, end: header.end };
-            return { kind: 'atRule', token, entries: data.atDirectives };
-        }
-        if (header?.name === '@media' && group?.first === '(' && group.index >= header.end) {
-            const start = group.index + 1;
-            const closing = text.indexOf(')', start);
-            const end = closing === -1 ? span.end : Math.min(closing, span.end);
-            const colon = text.indexOf(':', start);
-            return declarationContext(parsed, offset, { start, end, colon: colon < end ? colon : -1, container: '@media' }, options);
-        }
-        if (header || group && group.functionName !== 'not') {
-            return;
-        }
-        const token = word(text, offset, span);
-        const colonPrefix = /:{1,2}$/.exec(text.slice(span.start, token.start))?.[0];
-        if (colonPrefix && text[token.start - colonPrefix.length - 1] !== '\\') {
-            token.start -= colonPrefix.length;
-            token.prefix = colonPrefix + token.prefix;
-            token.value = colonPrefix + token.value;
-            const hasArguments = text.slice(token.end, span.end).trimStart().startsWith('(');
-            const entries = pseudos.map(entry => ({
-                ...entry,
-                insertText: entry.name,
-                snippet: !hasArguments && functionalPseudos.has(entry.name) ? entry.name + '($1)$0' : undefined,
-            }));
-            return { kind: 'selector', token, entries };
-        }
-        return;
+        return ruleContext(parsed, span, offset, options, forCompletion);
     }
-    if (group?.functionName === 'var' && text.slice(group.index + 1, offset).indexOf(',') === -1 && span.colon >= 0) {
-        return { kind: 'value', token: word(text, offset, { ...span, start: group.index + 1 }), entries: declaredVariables(parsed) };
+    if (group?.functionName === 'var' && !parsed.text.slice(group.index + 1, offset).includes(',') && span.colon >= 0) {
+        return { kind: 'value', token: word(parsed.text, offset, { ...span, start: group.index + 1 }), entries: declaredVariables(parsed) };
     }
     if (!group || group.functionName === 'var') {
         return declarationContext(parsed, offset, span, options);
@@ -489,6 +541,32 @@ function similarName(name: string, candidates: readonly string[]): string | unde
     return matches.length === 1 ? matches[0] : undefined;
 }
 
+function checkableValue(raw: string): { value: string; quoted: boolean } | undefined {
+    // RmlUi handles variable expressions at compute time and accepts quoted single values.
+    const quoted = /^(["'])([^"'\\]*)\1$/.exec(raw);
+    if (!quoted && (/["'\\]/.test(raw) || /(^|[^\w-])var\(/.test(raw))) {
+        return;
+    }
+    return { value: (quoted?.[2] ?? raw).toLowerCase(), quoted: Boolean(quoted) };
+}
+
+function rejectsNumericValue(value: string, type: string, units: readonly string[]): boolean {
+    const numeric = numberWithUnit.exec(value);
+    if (!numeric) {
+        // Leave unusual numeric forms to the native parser.
+        return /^[a-z-]+$|^calc\(/.test(value);
+    }
+    const [, number, unit] = numeric;
+    return !units.includes(unit) && !(!unit && allowsBareZero.has(type) && Number(number) === 0);
+}
+
+function expectedNumericValues(units: readonly string[]): string[] {
+    const descriptions = units.includes('') ? ['a unitless number'] : [];
+    const namedUnits = units.filter(Boolean);
+    if (namedUnits.length) descriptions.push(`a number with ${namedUnits.join(', ')}`);
+    return descriptions;
+}
+
 function validateValue(property: Entry | undefined, raw: string): { expected: string[]; suggestion?: string } | undefined {
     const type = property?.valueType;
     if (!property || !type) {
@@ -498,36 +576,15 @@ function validateValue(property: Entry | undefined, raw: string): { expected: st
     if (type !== 'keyword' && !units) {
         return;
     }
+    const candidate = checkableValue(raw);
+    if (!candidate) return;
 
-    // RmlUi handles variable expressions at compute time and accepts quoted single values.
-    const quoted = /^(["'])([^"'\\]*)\1$/.exec(raw);
-    if (!quoted && /["'\\]/.test(raw)) {
-        return;
-    }
-    if (!quoted && /(^|[^\w-])var\(/.test(raw)) {
-        return;
-    }
-    const value = (quoted?.[2] ?? raw).toLowerCase();
+    const { value, quoted } = candidate;
     const keywords = (property.values || []).map(entry => entry.name);
-    if (keywords.includes(value)) {
+    if (keywords.includes(value) || units && !rejectsNumericValue(value, type, units)) {
         return;
     }
-    if (units) {
-        const numeric = numberWithUnit.exec(value);
-        if (numeric) {
-            const [, number, unit] = numeric;
-            if (units.includes(unit) || !unit && allowsBareZero.has(type) && Number(number) === 0) {
-                return;
-            }
-        } else if (!/^[a-z-]+$|^calc\(/.test(value)) {
-            // Leave unusual numeric forms to the native parser.
-            return;
-        }
-    }
-    const expected = units
-        ? keywords.concat(units.includes('') ? ['a unitless number'] : [], units.filter(Boolean).length
-            ? [`a number with ${units.filter(Boolean).join(', ')}`] : [])
-        : keywords;
+    const expected = units ? keywords.concat(expectedNumericValues(units)) : keywords;
     if (expected.length) {
         return { expected, suggestion: quoted ? undefined : similarName(value, keywords) };
     }
@@ -545,54 +602,76 @@ function diagnosticText(text: string, range: TextRange, comments: readonly TextR
     return result + text.slice(cursor, range.end);
 }
 
+function warning(code: RcssDiagnostic['code'], range: TextRange, message: string, suggestion?: string): RcssDiagnostic {
+    return { code, message, start: range.start, end: range.end, severity: 'warning', suggestion };
+}
+
+function suggestionFor(name: string, range: TextRange, candidates: readonly string[]): string | undefined {
+    // Comment-separated spellings may be diagnosed, but their ranges are not safe fixes.
+    return name.length === range.end - range.start ? similarName(name, candidates) : undefined;
+}
+
+function unknownNameWarning(
+    code: 'unknown-property' | 'unknown-at-rule', name: string, range: TextRange, message: string, candidates: readonly string[]
+): RcssDiagnostic {
+    const suggestion = suggestionFor(name, range, candidates);
+    return warning(code, range, suggestion ? `${message} Did you mean ${suggestion}?` : message, suggestion);
+}
+
+function ruleWarning(span: Statement): RcssDiagnostic | undefined {
+    const { header, boundary } = span;
+    if (!header || header.name.length <= 1 || directives.has(header.name)) {
+        return;
+    }
+    if (boundary === '{' || boundary === ';') {
+        return unknownNameWarning('unknown-at-rule', header.name, header,
+            `RmlUi 6.3 does not support ${header.name}.`, [...directives.keys()]);
+    }
+}
+
+function declarationWarning(
+    source: string, masked: string, span: Statement, configured: ReadonlySet<string>
+): RcssDiagnostic | undefined {
+    const isDeclaration = span.container === 'declarations';
+    const blockDescriptors = descriptors[span.container];
+    if (span.colon < 0 || !isDeclaration && !blockDescriptors) {
+        return;
+    }
+    const range = trimmed(masked, span.start, span.colon);
+    const name = diagnosticText(source, range, span.comments);
+    if (!/^[\w-]+$/.test(name) || name.startsWith('--')) {
+        return;
+    }
+    const valueRange = trimmed(masked, span.colon + 1, span.end);
+    const value = diagnosticText(source, valueRange, span.comments);
+    if (!value) {
+        return;
+    }
+    const property = isDeclaration ? propertyNames.get(name) : blockDescriptors?.find(entry => entry.name === name);
+    if (!property) {
+        if (isDeclaration && !configured.has(name)) {
+            return unknownNameWarning('unknown-property', name, range, `Unknown RCSS property '${name}'.`, [...propertyNames.keys()]);
+        }
+        if (span.container === '@font-face') {
+            return unknownNameWarning('unknown-property', name, range, `Unknown @font-face descriptor '${name}'.`,
+                blockDescriptors?.map(entry => entry.name) ?? []);
+        }
+        return;
+    }
+    const invalid = validateValue(property, value);
+    if (invalid) {
+        const suggestion = value.length === valueRange.end - valueRange.start ? invalid.suggestion : undefined;
+        return warning('invalid-value', valueRange, `'${name}' expects ${invalid.expected.join(', ')} in RmlUi 6.3.`, suggestion);
+    }
+}
+
 export function diagnose(text: string, options: RcssOptions = {}): RcssDiagnostic[] {
     const parsed = scan(text, options.inline);
+    const configured = new Set(configuredProperties(options).map(entry => entry.name));
     const diagnostics: RcssDiagnostic[] = [];
-    const configured = configuredProperties(options);
-
-    function warn(code: RcssDiagnostic['code'], range: TextRange, message: string, suggestion?: string): void {
-        diagnostics.push({ code, message, start: range.start, end: range.end, severity: 'warning', suggestion });
-    }
-
     for (const span of parsed.spans) {
-        if (span.container === 'rules' && (span.boundary === '{' || span.boundary === ';')) {
-            const header = span.header;
-            if (header && header.name.length > 1 && !directives.has(header.name)) {
-                const suggestion = header.name.length === header.end - header.start
-                    ? similarName(header.name, [...directives.keys()]) : undefined;
-                warn('unknown-at-rule', header, `RmlUi 6.3 does not support ${header.name}.${suggestion ? ' Did you mean ' + suggestion + '?' : ''}`, suggestion);
-            }
-        } else if (span.colon >= 0) {
-            const isDeclaration = span.container === 'declarations';
-            const blockDescriptors = descriptors[span.container];
-            if (!isDeclaration && !blockDescriptors) {
-                continue;
-            }
-            const range = trimmed(parsed.text, span.start, span.colon);
-            const name = diagnosticText(text, range, span.comments);
-            if (!/^[\w-]+$/.test(name) || name.startsWith('--')) {
-                continue;
-            }
-            const valueRange = trimmed(parsed.text, span.colon + 1, span.end);
-            const value = diagnosticText(text, valueRange, span.comments);
-            if (!value) {
-                continue;
-            }
-            const property = isDeclaration ? propertyNames.get(name) : blockDescriptors?.find(entry => entry.name === name);
-            const reportUnknown = isDeclaration ? !configured.some(entry => entry.name === name) : span.container === '@font-face';
-            if (!property && reportUnknown) {
-                const names = isDeclaration ? [...propertyNames.keys()] : blockDescriptors?.map(entry => entry.name) ?? [];
-                const suggestion = name.length === range.end - range.start ? similarName(name, names) : undefined;
-                const subject = isDeclaration ? 'RCSS property' : '@font-face descriptor';
-                warn('unknown-property', range, `Unknown ${subject} '${name}'.${suggestion ? ' Did you mean ' + suggestion + '?' : ''}`, suggestion);
-                continue;
-            }
-            const invalid = validateValue(property, value);
-            if (invalid) {
-                const suggestion = value.length === valueRange.end - valueRange.start ? invalid.suggestion : undefined;
-                warn('invalid-value', valueRange, `'${name}' expects ${invalid.expected.join(', ')} in RmlUi 6.3.`, suggestion);
-            }
-        }
+        const item = span.container === 'rules' ? ruleWarning(span) : declarationWarning(text, parsed.text, span, configured);
+        if (item) diagnostics.push(item);
     }
     return diagnostics;
 }

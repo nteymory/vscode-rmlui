@@ -23,15 +23,7 @@ interface Completion extends Help {
     filterText?: string;
 }
 
-interface OutlineEntry {
-    name: string;
-    detail?: string;
-    start: number;
-    end: number;
-    selectionStart: number;
-    selectionEnd: number;
-    children: OutlineEntry[];
-}
+type OutlineEntry = ReturnType<typeof rml.getRmlSymbols>[number];
 
 function accepts(document: vscode.TextDocument): boolean {
     return selector.some(({ language }) => language === document.languageId)
@@ -86,6 +78,20 @@ function styleAt(document: vscode.TextDocument, text: string, offset: number) {
     }
 }
 
+function editorContext(document: vscode.TextDocument, position: vscode.Position) {
+    if (!accepts(document)) return;
+    const text = document.getText();
+    const offset = document.offsetAt(position);
+    return { text, offset, style: styleAt(document, text, offset) };
+}
+
+function itemRange(document: vscode.TextDocument, item: { start: number; end: number },
+    style: ReturnType<typeof styleAt>): vscode.Range {
+    return style
+        ? range(document, style.toDocument(item.start), style.toDocument(item.end))
+        : range(document, item.start, item.end);
+}
+
 const completionKinds = {
     tag: vscode.CompletionItemKind.Class,
     attribute: vscode.CompletionItemKind.Field,
@@ -95,45 +101,42 @@ const completionKinds = {
     selector: vscode.CompletionItemKind.Keyword,
 };
 
+function completionText(item: Completion, unquoted: boolean | undefined): string | vscode.SnippetString | undefined {
+    if (item.snippet) return new vscode.SnippetString(item.snippet);
+    return unquoted && item.kind === 'property' ? item.insertText?.trimEnd() : item.insertText;
+}
+
 function provideCompletionItems(document: vscode.TextDocument, position: vscode.Position) {
-    if (!accepts(document)) return;
-    const text = document.getText();
-    const offset = document.offsetAt(position);
-    const style = styleAt(document, text, offset);
+    const context = editorContext(document, position);
+    if (!context) return;
+    const { text, offset, style } = context;
     const items: readonly Completion[] = style
         ? rcss.complete(style.text, style.fromDocument(offset), style.options)
         : rml.getRmlCompletions(text, offset);
 
     return items.flatMap((item) => {
-        const target = range(document, style?.toDocument(item.start) ?? item.start, style?.toDocument(item.end) ?? item.end);
+        const target = itemRange(document, item, style);
         if (!target.isSingleLine || !target.contains(position)) return [];
 
         const completion = new vscode.CompletionItem(item.label, completionKinds[item.kind]);
         completion.range = target;
         completion.filterText = item.filterText;
-        if (item.snippet) {
-            completion.insertText = new vscode.SnippetString(item.snippet);
-        } else if (item.insertText !== undefined) {
-            completion.insertText = style?.unquoted && item.kind === 'property'
-                ? item.insertText.trimEnd() : item.insertText;
-        }
+        completion.insertText = completionText(item, style?.unquoted);
         completion.documentation = documentation(item);
         return [completion];
     });
 }
 
 function provideHover(document: vscode.TextDocument, position: vscode.Position) {
-    if (!accepts(document)) return;
-    const text = document.getText();
-    const offset = document.offsetAt(position);
-    const style = styleAt(document, text, offset);
+    const context = editorContext(document, position);
+    if (!context) return;
+    const { text, offset, style } = context;
     const item = style
         ? rcss.hover(style.text, style.fromDocument(offset), style.options)
         : rml.getRmlHover(text, offset);
     if (!item) return;
     const title = new vscode.MarkdownString().appendText(item.label);
-    return new vscode.Hover([title, documentation(item)],
-        range(document, style?.toDocument(item.start) ?? item.start, style?.toDocument(item.end) ?? item.end));
+    return new vscode.Hover([title, documentation(item)], itemRange(document, item, style));
 }
 
 function analyze(document: vscode.TextDocument) {

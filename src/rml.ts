@@ -26,26 +26,26 @@ interface TagEntry extends DocumentedEntry {
 
 type CompletionKind = 'tag' | 'attribute' | 'value';
 
-export interface RmlHover extends OffsetRange, Documentation {
+interface RmlHover extends OffsetRange, Documentation {
     label: string;
     kind: CompletionKind;
 }
 
-export interface RmlCompletion extends RmlHover {
+interface RmlCompletion extends RmlHover {
     filterText?: string;
     insertText?: string;
     snippet?: string;
 }
 
-export type InlineRcssRegion = OffsetRange & (
+type InlineRcssRegion = OffsetRange & (
     { kind: 'style-element' } | { kind: 'style-attribute'; quoted: boolean }
 );
 
-export interface RmlLink extends OffsetRange {
+interface RmlLink extends OffsetRange {
     target: string;
 }
 
-export interface RmlSymbol extends OffsetRange {
+interface RmlSymbol extends OffsetRange {
     name: string;
     detail: string;
     selectionStart: number;
@@ -91,6 +91,10 @@ const placeholderNames = new Map([
     ['data-event-*', 'event'],
     ['data-style-*', 'property']
 ]);
+const bindingPatterns = attributePatterns.flatMap(entry => {
+    const placeholder = placeholderNames.get(entry.name);
+    return placeholder ? [{ entry, base: entry.name.slice(0, -1), placeholder }] : [];
+});
 
 const namePattern = /[-\p{L}\p{N}_.:]+/uy;
 
@@ -111,6 +115,31 @@ function skipDelimited(text: string, start: number, delimiter: string): number {
     return end === -1 ? text.length : end + delimiter.length;
 }
 
+function readAttributeValue(text: string, equals: number): { value: AttributeValue; next: number } {
+    const position = skipWhitespace(text, equals + 1);
+    const delimiter = text[position];
+    if (delimiter === '"' || delimiter === "'") {
+        const start = position + 1;
+        const quoteEnd = text.indexOf(delimiter, start);
+        const complete = quoteEnd !== -1;
+        const end = complete ? quoteEnd : text.length;
+        return { value: { start, end, equals, quoted: true, complete }, next: end + Number(complete) };
+    }
+
+    let end = position;
+    while (end < text.length && !/[\s<>]/.test(text[end]) && !text.startsWith('/>', end)) {
+        end++;
+    }
+    return { value: { start: position, end, equals, quoted: false, complete: end > position }, next: end };
+}
+
+// Zero means the current tag is incomplete. An undefined boundary is still inside it.
+function tagBoundary(text: string, position: number): 0 | 1 | 2 | undefined {
+    if (text.startsWith('/>', position)) return 2;
+    if (text[position] === '>') return 1;
+    if (position === text.length || text[position] === '<') return 0;
+}
+
 function readTag(text: string, start: number): TagToken {
     const closing = text[start + 1] === '/';
     const nameStart = start + (closing ? 2 : 1);
@@ -118,9 +147,9 @@ function readTag(text: string, start: number): TagToken {
     const nameEnd = nameStart + name.length;
     const attributes: AttributeToken[] = [];
     let position = nameEnd;
+    let boundary: 0 | 1 | 2 | undefined;
 
-    while (position < text.length && text[position] !== '>' && text[position] !== '<') {
-        if (text.startsWith('/>', position)) break;
+    while ((boundary = tagBoundary(text, position)) === undefined) {
         const attributeName = readName(text, position);
         if (!attributeName) {
             position++;
@@ -136,38 +165,22 @@ function readTag(text: string, start: number): TagToken {
         position = skipWhitespace(text, attribute.end);
         if (text[position] !== '=') continue;
 
-        const equals = position;
-        position = skipWhitespace(text, position + 1);
-        const delimiter = text[position];
-        if (delimiter === '"' || delimiter === "'") {
-            const valueStart = position + 1;
-            const quoteEnd = text.indexOf(delimiter, valueStart);
-            const complete = quoteEnd !== -1;
-            attribute.value = { start: valueStart, end: complete ? quoteEnd : text.length, equals, quoted: true, complete };
-            position = complete ? quoteEnd + 1 : text.length;
-        } else {
-            const valueStart = position;
-            while (position < text.length && !/[\s<>]/.test(text[position]) &&
-                !text.startsWith('/>', position)) {
-                position++;
-            }
-            attribute.value = { start: valueStart, end: position, equals, quoted: false, complete: position > valueStart };
-        }
+        const { value, next } = readAttributeValue(text, position);
+        attribute.value = value;
+        position = next;
     }
 
-    const selfClosing = text.startsWith('/>', position);
-    const terminated = selfClosing || text[position] === '>';
     return {
         kind: 'tag',
         name: name.toLowerCase(),
         start,
-        end: position + (selfClosing ? 2 : Number(terminated)),
+        end: position + boundary,
         nameStart,
         nameEnd,
         attributes,
         closing,
-        selfClosing,
-        terminated
+        selfClosing: boundary === 2,
+        terminated: boundary !== 0
     };
 }
 
@@ -187,6 +200,22 @@ function skipInterpolation(text: string, start: number): number {
     return text.length;
 }
 
+const skippedMarkup = [
+    ['<!--', '-->'],
+    ['<![CDATA[', ']]>'],
+    ['<?', '?>'],
+    ['<!', '>'],
+];
+
+function rawBody(text: string, tag: TagToken): RawToken | undefined {
+    if (tag.closing || tag.selfClosing || !tag.terminated) return;
+    if (tag.name !== 'style' && tag.name !== 'script') return;
+
+    const rawClose = tag.name === 'style' ? /<\/style\s*>/gi : /<\/script\s*>/gi;
+    rawClose.lastIndex = tag.end;
+    return { kind: tag.name, start: tag.end, end: rawClose.exec(text)?.index ?? text.length };
+}
+
 // Keep offsets in UTF-16 to match VS Code and recover at the next '<' in an incomplete tag.
 function* scanMarkup(text: string, lastStart = text.length): Generator<TagToken | RawToken> {
     const markup = /<|\{\{/g;
@@ -197,34 +226,21 @@ function* scanMarkup(text: string, lastStart = text.length): Generator<TagToken 
             markup.lastIndex = skipInterpolation(text, start + 2);
             continue;
         }
-        if (text.startsWith('<!--', start)) {
-            markup.lastIndex = skipDelimited(text, start + 4, '-->');
-            continue;
-        }
-        if (text.startsWith('<![CDATA[', start)) {
-            markup.lastIndex = skipDelimited(text, start + 9, ']]>');
-            continue;
-        }
-        if (text.startsWith('<?', start)) {
-            markup.lastIndex = skipDelimited(text, start + 2, '?>');
-            continue;
-        }
-        if (text.startsWith('<!', start)) {
-            markup.lastIndex = skipDelimited(text, start + 2, '>');
+        const delimiters = skippedMarkup.find(([begin]) => text.startsWith(begin, start));
+        if (delimiters) {
+            const [begin, end] = delimiters;
+            markup.lastIndex = skipDelimited(text, start + begin.length, end);
             continue;
         }
 
         const tag = readTag(text, start);
         yield tag;
         markup.lastIndex = tag.end;
-        if (tag.closing || tag.selfClosing || !tag.terminated) continue;
-
-        if (tag.name !== 'style' && tag.name !== 'script') continue;
-        const rawClose = tag.name === 'style' ? /<\/style\s*>/gi : /<\/script\s*>/gi;
-        rawClose.lastIndex = tag.end;
-        const body: RawToken = { kind: tag.name, start: tag.end, end: rawClose.exec(text)?.index ?? text.length };
-        yield body;
-        markup.lastIndex = body.end;
+        const body = rawBody(text, tag);
+        if (body) {
+            yield body;
+            markup.lastIndex = body.end;
+        }
     }
 }
 
@@ -241,6 +257,12 @@ class OpenElements {
         const previousIndex = this.latest.get(name);
         this.latest.set(name, this.entries.length);
         this.entries.push({ name, symbol, previousIndex });
+    }
+
+    visit(tag: TagToken) {
+        if (!tag.terminated || !tag.name || tag.selfClosing) return;
+        if (tag.closing) this.close(tag);
+        else this.push(tag.name);
     }
 
     close(tag: TagToken) {
@@ -263,12 +285,7 @@ function tagAt(text: string, offset: number, stack?: OpenElements): TagToken | n
         if (tag.start >= offset) break;
         if (tag.kind !== 'tag') continue;
         if (offset < tag.end || (offset === tag.end && !tag.terminated)) return tag;
-        if (!stack || !tag.terminated || !tag.name || tag.selfClosing) continue;
-        if (!tag.closing) {
-            stack.push(tag.name);
-        } else {
-            stack.close(tag);
-        }
+        stack?.visit(tag);
     }
     return null;
 }
@@ -306,31 +323,40 @@ function asItem(
     };
 }
 
+function* openingTags(text: string): Generator<TagToken> {
+    for (const tag of scanMarkup(text)) {
+        if (tag.kind === 'tag' && !tag.closing) yield tag;
+    }
+}
+
+function* attributeClasses(text: string, attributes: AttributeToken[]): Generator<string> {
+    for (const { name, value } of attributes) {
+        if (name === 'class' && value?.complete) {
+            for (const [className] of text.slice(value.start, value.end).matchAll(/\S+/g)) {
+                yield className;
+            }
+        }
+    }
+}
+
 function classNames(text: string, prefix: string): Set<string> {
     const names = new Set<string>();
-    for (const tag of scanMarkup(text)) {
-        if (tag.kind !== 'tag' || tag.closing) continue;
-        for (const attribute of tag.attributes) {
-            const value = attribute.value;
-            if (attribute.name !== 'class' || !value?.complete) continue;
-            for (const [name] of text.slice(value.start, value.end).matchAll(/\S+/g)) {
-                if (!name.toLowerCase().startsWith(prefix) || !/^[-\p{L}\p{N}_.:]+$/u.test(name)) continue;
-                names.add(name);
-                if (names.size >= 128) return names;
-            }
+    for (const tag of openingTags(text)) {
+        for (const name of attributeClasses(text, tag.attributes)) {
+            if (!name.toLowerCase().startsWith(prefix) || !/^[-\p{L}\p{N}_.:]+$/u.test(name)) continue;
+            names.add(name);
+            if (names.size >= 128) return names;
         }
     }
     return names;
 }
 
 function familyCandidates(text: string, prefix: string, attributes: AttributeEntry[]): DocumentedEntry[] {
-    const pattern = attributePatterns.find(entry =>
-        placeholderNames.has(entry.name) && prefix.startsWith(entry.name.slice(0, -1))
-    );
+    const pattern = bindingPatterns.find(({ base }) => prefix.startsWith(base));
     if (!pattern) return [];
 
     let names: string[] = [];
-    switch (pattern.name) {
+    switch (pattern.entry.name) {
         case 'data-class-*':
             names = [...classNames(text, prefix.slice('data-class-'.length))];
             break;
@@ -342,7 +368,7 @@ function familyCandidates(text: string, prefix: string, attributes: AttributeEnt
             names = rcssData.properties.map(property => property.name);
             break;
     }
-    return names.map(name => ({ ...pattern, name: pattern.name.slice(0, -1) + name }));
+    return names.map(name => ({ ...pattern.entry, name: pattern.base + name }));
 }
 
 function attributeSuggestions(
@@ -353,20 +379,25 @@ function attributeSuggestions(
     const attributes = attributesFor(tag.name);
     const candidates = new Map([...familyCandidates(text, prefix, attributes), ...attributes]
         .map(attribute => [attribute.name, attribute]));
-    const suggestions = [...candidates.values()]
+    const literalItems = [...candidates.values()]
         .filter(attribute => attribute.name.toLowerCase().startsWith(prefix) && !existing.has(attribute.name))
         .map(attribute => asItem(attribute, 'attribute', start, end));
+    return literalItems.concat(bindingSuggestions(text, { start, end }, prefix, existing, active));
+}
 
-    for (const pattern of attributePatterns) {
-        const placeholder = placeholderNames.get(pattern.name);
-        const base = pattern.name.slice(0, -1);
-        if (!placeholder || (!base.startsWith(prefix) && !prefix.startsWith(base))) continue;
+function bindingSuggestions(
+    text: string, { start, end }: OffsetRange, prefix: string, existing: Set<string>, active?: AttributeToken
+): RmlCompletion[] {
+    const suggestions: RmlCompletion[] = [];
+    const valueSuffix = active?.value ? '$0' : '="$0"';
+    for (const { entry, base, placeholder } of bindingPatterns) {
+        if (!base.startsWith(prefix) && !prefix.startsWith(base)) continue;
         const matchesFamily = active?.name.slice(0, base.length).toLowerCase() === base;
         const typedSuffix = matchesFamily ? text.slice(start + base.length, end) : '';
         const suffix = typedSuffix || placeholder;
         if (existing.has(base + suffix)) continue;
-        const snippet = base + '${1:' + suffix + '}' + (active?.value ? '$0' : '="$0"');
-        suggestions.push(asItem(pattern, 'attribute', start, end, { snippet, filterText: base + suffix }));
+        const snippet = base + '${1:' + suffix + '}' + valueSuffix;
+        suggestions.push(asItem(entry, 'attribute', start, end, { snippet, filterText: base + suffix }));
     }
     return suggestions;
 }
@@ -383,22 +414,25 @@ function valueSuggestions(text: string, entry: AttributeEntry | undefined, value
         }));
 }
 
+function tagSuggestions(text: string, tag: TagToken, offset: number, stack: OpenElements): RmlCompletion[] {
+    const prefix = text.slice(tag.nameStart, offset).toLowerCase();
+    if (!tag.closing) {
+        return data.tags.filter(entry => entry.name.startsWith(prefix))
+            .map(entry => asItem(entry, 'tag', tag.nameStart, tag.nameEnd));
+    }
+
+    const open = stack.current;
+    if (!open || !open.name.startsWith(prefix)) return [];
+    const entry = tags.get(open.name) ?? { name: open.name };
+    const close = tag.terminated ? '' : '>';
+    return [asItem(entry, 'tag', tag.nameStart, tag.nameEnd, { insertText: open.name + close })];
+}
+
 export function getRmlCompletions(text: string, offset: number): RmlCompletion[] {
     const stack = new OpenElements();
     const tag = tagAt(text, offset, stack);
     if (!tag || offset < tag.nameStart) return [];
-    if (offset <= tag.nameEnd) {
-        const prefix = text.slice(tag.nameStart, offset).toLowerCase();
-        if (tag.closing) {
-            const open = stack.current;
-            if (!open || !open.name.startsWith(prefix)) return [];
-            const entry = tags.get(open.name) ?? { name: open.name };
-            const close = tag.terminated ? '' : '>';
-            return [asItem(entry, 'tag', tag.nameStart, tag.nameEnd, { insertText: open.name + close })];
-        }
-        return data.tags.filter(entry => entry.name.startsWith(prefix))
-            .map(entry => asItem(entry, 'tag', tag.nameStart, tag.nameEnd));
-    }
+    if (offset <= tag.nameEnd) return tagSuggestions(text, tag, offset, stack);
     if (!tag.name || tag.closing) return [];
 
     for (const attribute of tag.attributes) {
@@ -415,6 +449,27 @@ export function getRmlCompletions(text: string, offset: number): RmlCompletion[]
     return attributeSuggestions(text, tag, offset, offset, offset);
 }
 
+function containsOffset(range: OffsetRange, offset: number): boolean {
+    return range.start <= offset && offset < range.end;
+}
+
+function attributeHover(text: string, tag: TagToken, attribute: AttributeToken, offset: number): RmlHover | null {
+    const entry = documentedAttribute(attributesFor(tag.name), attribute.name);
+    if (!entry) return null;
+    if (containsOffset(attribute, offset)) {
+        return asItem(entry, 'attribute', attribute.start, attribute.end, { label: attribute.name });
+    }
+
+    const value = attribute.value;
+    if (!value) return null;
+    const valueText = text.slice(value.start, value.end).toLowerCase();
+    const option = entry.values?.find(item => item.name.toLowerCase() === valueText);
+    return option ? asItem(option, 'value', value.start, value.end, {
+        description: option.description ?? entry.description,
+        references: option.references ?? entry.references
+    }) : null;
+}
+
 export function getRmlHover(text: string, offset: number): RmlHover | null {
     const tag = tagAt(text, offset);
     if (!tag) return null;
@@ -423,23 +478,9 @@ export function getRmlHover(text: string, offset: number): RmlHover | null {
         return entry ? asItem(entry, 'tag', tag.nameStart, tag.nameEnd) : null;
     }
     if (tag.closing) return null;
-    for (const attribute of tag.attributes) {
-        if (offset >= attribute.start && offset < attribute.end) {
-            const entry = documentedAttribute(attributesFor(tag.name), attribute.name);
-            return entry ? asItem(entry, 'attribute', attribute.start, attribute.end, { label: attribute.name }) : null;
-        }
-        const value = attribute.value;
-        if (value && offset >= value.start && offset < value.end) {
-            const entry = documentedAttribute(attributesFor(tag.name), attribute.name);
-            const valueText = text.slice(value.start, value.end).toLowerCase();
-            const option = entry?.values?.find(item => item.name.toLowerCase() === valueText);
-            return option ? asItem(option, 'value', value.start, value.end, {
-                description: option.description ?? entry?.description,
-                references: option.references ?? entry?.references
-            }) : null;
-        }
-    }
-    return null;
+    const attribute = tag.attributes.find(item => containsOffset(item, offset) ||
+        (item.value && containsOffset(item.value, offset)));
+    return attribute ? attributeHover(text, tag, attribute, offset) : null;
 }
 
 function* inlineRcssRegions(text: string, lastStart?: number): Generator<InlineRcssRegion> {
@@ -473,8 +514,7 @@ const linkAttributes = new Map([['link', 'href'], ['script', 'src'], ['img', 'sr
 
 export function getRmlLinks(text: string): RmlLink[] {
     const links: RmlLink[] = [];
-    for (const tag of scanMarkup(text)) {
-        if (tag.kind !== 'tag' || tag.closing) continue;
+    for (const tag of openingTags(text)) {
         const name = linkAttributes.get(tag.name);
         const value = tag.attributes.find(entry => entry.name === name)?.value;
         if (!value?.complete) continue;

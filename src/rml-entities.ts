@@ -8,6 +8,13 @@ const named = { lt: '<', gt: '>', amp: '&', quot: '"' };
 const entity = /&(lt|gt|amp|quot|#([0-9]{1,8})|#x([0-9a-fA-F]{1,8}));/g;
 const identity = (offset: number) => offset;
 
+function replacementFor([, name, decimal, hex]: RegExpMatchArray): string | undefined {
+    if (!decimal && !hex) return named[name as keyof typeof named];
+    const code = decimal ? Number(decimal) : Number.parseInt(hex, 16);
+    if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return;
+    return String.fromCodePoint(code);
+}
+
 export function decodeRmlEntities(source: string): DecodedText {
     // Both maps describe UTF-16 boundaries. An escaped code point is a single
     // source span even when it occupies a surrogate pair after decoding.
@@ -28,11 +35,8 @@ export function decodeRmlEntities(source: string): DecodedText {
     }
 
     for (const match of source.matchAll(entity)) {
-        const [raw, name, decimal, hex] = match;
-        const code = decimal ? Number(decimal) : hex ? Number.parseInt(hex, 16) : undefined;
-        const replacement = code === undefined ? named[name as keyof typeof named]
-            : code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
-                ? String.fromCodePoint(code) : undefined;
+        const raw = match[0];
+        const replacement = replacementFor(match);
         if (!replacement) continue;
 
         fromSource ??= new Int32Array(source.length + 1);

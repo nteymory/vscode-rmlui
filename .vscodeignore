@@ -1,9 +1,13 @@
 .vscode/**
 .100x/**
 .rmlui-host-*/**
+.vitest/**
+coverage/**
 artifacts/**
 test/**
 verify/**
+.fallowrc.json
+.fallow/**
 out/test/**
 out/snippets/**
 src/**
