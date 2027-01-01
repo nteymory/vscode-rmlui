@@ -1,3 +1,13 @@
 .vscode/**
+.100x/**
+.rmlui-host-*/**
+artifacts/**
+test/**
+verify/**
+src/**
+data/**
+node_modules/**
+package-lock.json
+tsconfig.json
 .gitignore
 **/*.vsix

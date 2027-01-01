@@ -1,37 +1,62 @@
 # RmlUi for Visual Studio Code
 
-An unofficial Visual Studio Code extension for [RmlUi](https://github.com/mikke89/RmlUi) documents (`.rml`) and style sheets (`.rcss`).
+Edit RmlUi 6.3 documents (`.rml`) and style sheets (`.rcss`) in dedicated **RML** and **RCSS** language modes. The extension runs in VS Code's extension host and works offline.
 
-## Features
+## Get started
 
-RML is close to XHTML and RCSS is close to CSS, so this extension doesn't add new languages. It opens `.rml` files as HTML and `.rcss` files as CSS, then teaches VS Code's built-in HTML and CSS support about what RmlUi adds. You keep the editor's usual highlighting, Emmet, formatting and folding, plus:
+Install the extension, then open a `.rml` or `.rcss` file. In a blank RML file, type `rml-document` and accept the snippet to create a document with a linked style sheet. In RCSS, try `display:` and trigger suggestions. Hover a property, value, element, or binding for details and a link to the relevant documentation.
 
-* No false warnings on RCSS-only properties such as `decorator`, `nav-down`, `tab-index`, `font-effect` and `image-color`, or on the `@spritesheet` and `@decorator` at-rules
-* Autocomplete and hover docs for those properties and their keywords, with links to the RmlUi documentation
-* RML elements and attributes: `<rml>`, `<handle>`, `<tabset>`, `<tab>`, `<panel>`, `<template>`, `<body template>`, `<progress direction>`, and the data binding attributes (`data-model`, `data-if`, `data-for`, `data-value` and others)
+If a file still says HTML or CSS in the status bar, check your user and workspace `files.associations` settings for an older mapping. Remove that mapping or set it to the dedicated mode:
 
-## Known Issues
+```json
+{
+    "files.associations": {
+        "*.rml": "rml",
+        "*.rcss": "rcss"
+    }
+}
+```
 
-* RmlUi's additions apply to all HTML and CSS files, so they also show up in autocomplete in ordinary web files
-* Standard CSS that RmlUi doesn't support, such as `grid`, still autocompletes, and values aren't checked against what RmlUi accepts
-* Attribute families such as `data-class-*`, `data-attr-*` and `data-event-*` can't be listed generically. Only `data-event-click` autocompletes; the others work but have no hover docs
-* Other extensions that act on HTML files will act on `.rml` files too
+## Editing support
 
-## Updating the Data
+- **RML** highlights elements, attributes, and data expressions. Suggestions and hovers include tag-specific values and binding families such as `data-class-*`, `data-attr-*`, `data-style-*`, and `data-event-*`. Use the Outline view to navigate markup and Open Link to follow a linked style sheet, template, script, or image.
+- **RCSS** suggests properties, shorthands, values, supported at-rules, selectors, and variables declared in the same style sheet. The same property and value help is available in RML `<style>` blocks and `style` attributes.
+- **Problems and quick fixes** show unknown declarations and at-rules, invalid values where the extension can check them, and a replacement when a nearby supported spelling is unambiguous. For example, `display: grid` will show the values supported by RmlUi 6.3.
+- **Format Document** adjusts structural indentation. It preserves mixed RML text and skips embedded scripts, style blocks, and other whitespace-sensitive markup.
+- **Emmet** defaults to HTML abbreviations in RML and CSS abbreviations in RCSS. HTML-style abbreviations can emit markup or properties outside the RmlUi catalog. If your own Emmet mappings override the defaults, add `"rml": "html"` and `"rcss": "css"` under `emmet.includeLanguages`.
 
-Everything lives in two [custom data](https://github.com/microsoft/vscode-custom-data) files:
+## RmlUi 6.3 coverage
 
-* `data/rcss.css-data.json`: RCSS properties and at-rules
-* `data/rml.html-data.json`: RML elements and attributes
+The catalog was checked against the [RmlUi 6.3 source tag](https://github.com/mikke89/RmlUi/tree/6.3). It covers all 119 registered RCSS properties and shorthands, five at-rules, 22 pseudo-classes, 14 media features, the built-in RML element instancers, and all 32 built-in event names. It includes 6.3 additions such as custom properties and `var()`, `@font-face`, and input placeholders.
 
-They cover RmlUi 6.3.
+The editor does static checks. Rendering, application bindings, plugin behavior, cross-file variable resolution, and complete validation of complex property or selector syntax are handled by your RmlUi application. Formatting cannot see whitespace rules from external style sheets. Large buffers above 500,000 UTF-16 code units keep syntax highlighting while the local editor providers pause.
 
-## Release Notes
+For RCSS properties registered by your application's C++ code, list the property or shorthand names in workspace settings. Ordinary `--variables` are already recognized. You can also disable RCSS warnings here:
 
-### 0.1.1
+```json
+{
+    "rmlui.rcss.customProperties": ["game-accent", "hud-spacing"],
+    "rmlui.diagnostics.enabled": false
+}
+```
 
-Updated README
+## Develop and package
 
-### 0.1.0
+Use Node.js 22 or newer and desktop VS Code. From a fresh checkout:
 
-Initial release
+```sh
+npm ci
+npm test
+npm run test:host
+```
+
+The host check starts a separate VS Code profile and creates disposable sample files. Make sure `code` is on your PATH, or set `RMLUI_VSCODE_PATH` to the VS Code executable. Run `npm run compile` after source edits. The extension uses TypeScript 7 and has no runtime npm dependencies.
+
+Build and install a local VSIX:
+
+```sh
+npx --yes @vscode/vsce@4.1.1 package --no-dependencies
+code --install-extension rmlui-0.2.0.vsix
+```
+
+The reference catalogs live in `data/rml.html-data.json` and `data/rcss.css-data.json`. Check catalog changes against the matching upstream source tag before updating the advertised version.

@@ -1,0 +1,116 @@
+{
+    "name": "RmlUi Stylesheet",
+    "scopeName": "source.css.rcss",
+    "patterns": [
+        { "include": "#at-rules" },
+        { "include": "source.css" }
+    ],
+    "injections": {
+        "L:source.css.rcss - comment - string": {
+            "patterns": [{ "include": "#at-rules" }]
+        },
+        "L:meta.property-list.css - meta.selector.css - meta.property-value.css - comment - string": {
+            "patterns": [{ "include": "#property-names" }]
+        },
+        "L:meta.property-value.css - comment - string": {
+            "patterns": [{ "include": "#values" }]
+        },
+        "L:meta.selector.css - meta.attribute-selector.css - comment - string": {
+            "patterns": [{ "include": "#selectors" }]
+        }
+    },
+    "repository": {
+        "at-rules": {
+            "begin": "(@)(spritesheet|decorator)(?=[\\s{;]|$)",
+            "beginCaptures": {
+                "0": { "name": "keyword.control.at-rule.$2.rcss" },
+                "1": { "name": "punctuation.definition.keyword.css" }
+            },
+            "end": "(})|(;)|(?=</style\\b|@)",
+            "endCaptures": {
+                "1": { "name": "punctuation.section.property-list.end.bracket.curly.css" },
+                "2": { "name": "punctuation.terminator.rule.css" }
+            },
+            "name": "meta.at-rule.$2.rcss",
+            "patterns": [
+                {
+                    "begin": "\\G",
+                    "end": "(?=[{;<@}])",
+                    "name": "meta.at-rule.header.rcss",
+                    "patterns": [
+                        { "include": "source.css#comment-block" },
+                        { "match": ":", "name": "punctuation.separator.key-value.css" },
+                        { "match": "[-_a-zA-Z][\\w-]*", "name": "entity.name.constant.rcss" }
+                    ]
+                },
+                {
+                    "match": "{",
+                    "name": "punctuation.section.property-list.begin.bracket.curly.css"
+                },
+                { "include": "#declarations" }
+            ]
+        },
+        "property-names": {
+            "match": "(?<![\\w-])(?:decorator|drag|fill-image|focus|font-effect|image-color|nav(?:-up|-right|-down|-left)?|perspective-origin-[xy]|scrollbar-margin|tab-index|transform-origin-[xyz])(?=\\s*:)",
+            "name": "meta.property-name.css support.type.property-name.rcss"
+        },
+        "selectors": {
+            "patterns": [
+                {
+                    "match": "(?<![\\w#.:@-])(?:rml|handle|tabset|tab|panel|scrollbarvertical|scrollbarhorizontal)(?![\\w-])",
+                    "name": "entity.name.tag.rcss"
+                },
+                {
+                    "match": "(?<!:)(:)drag(?![-\\w(])",
+                    "captures": {
+                        "1": { "name": "punctuation.definition.entity.css" }
+                    },
+                    "name": "entity.other.attribute-name.pseudo-class.rcss"
+                }
+            ]
+        },
+        "values": {
+            "patterns": [
+                {
+                    "match": "(?<![\\w-])(?:blur|glow|horizontal-gradient|image|ninepatch|outline|shader|shadow|text|tiled-box|tiled-horizontal|tiled-vertical|vertical-gradient)(?=\\()",
+                    "name": "support.function.rcss"
+                },
+                {
+                    "match": "(?<![\\w.])([-+]?(?:\\d+(?:\\.\\d+)?|\\.\\d+))(dp|x)(?![\\w-])",
+                    "captures": {
+                        "1": { "name": "constant.numeric.css" },
+                        "2": { "name": "keyword.other.unit.rcss" }
+                    }
+                }
+            ]
+        },
+        "declarations": {
+            "patterns": [
+                { "include": "source.css#comment-block" },
+                {
+                    "begin": "([-a-zA-Z_][\\w-]*)\\s*(:)",
+                    "beginCaptures": {
+                        "1": { "name": "meta.property-name.css support.type.property-name.rcss" },
+                        "2": { "name": "punctuation.separator.key-value.css" }
+                    },
+                    "end": "(;)|(?=}|</style\\b|$)",
+                    "endCaptures": {
+                        "1": { "name": "punctuation.terminator.rule.css" }
+                    },
+                    "contentName": "meta.property-value.css",
+                    "patterns": [
+                        { "include": "text.html.basic#entities" },
+                        { "include": "#values" },
+                        { "include": "source.css#property-values" }
+                    ]
+                }
+            ]
+        },
+        "inline-declarations": {
+            "patterns": [
+                { "include": "text.html.basic#entities" },
+                { "include": "#declarations" }
+            ]
+        }
+    }
+}

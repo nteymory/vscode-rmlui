@@ -1,1 +1,5 @@
 *.vsix
+/.rmlui-host-*/
+/artifacts/.codex-build/
+/node_modules/
+/out/

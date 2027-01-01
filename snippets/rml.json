@@ -1,0 +1,26 @@
+{
+    "RML document": {
+        "prefix": "rml-document",
+        "body": [
+            "<rml>",
+            "\t<head>",
+            "\t\t<title>${1:Document}</title>",
+            "\t\t<link type=\"text/rcss\" href=\"${2:style.rcss}\"/>",
+            "\t</head>",
+            "\t<body>",
+            "\t\t$0",
+            "\t</body>",
+            "</rml>"
+        ],
+        "description": "Create an RmlUi document with a linked RCSS file"
+    },
+    "RML data loop": {
+        "prefix": "rml-for",
+        "body": [
+            "<${1:div} data-for=\"${2:item} : ${3:items}\">",
+            "\t{{ ${2:item} }}$0",
+            "</${1:div}>"
+        ],
+        "description": "Repeat an element for each item in a data model container"
+    }
+}

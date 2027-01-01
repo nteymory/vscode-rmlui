@@ -1,0 +1,109 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { complete, hover, diagnose } = require('../out/src/rcss');
+
+function cursor(input) {
+    const offset = input.indexOf('|');
+    return [input.slice(0, offset) + input.slice(offset + 1), offset];
+}
+
+function labels(input, options) {
+    return complete(...cursor(input), options).map(item => item.label);
+}
+
+test('completes whole property and value tokens at the cursor with exact ranges', () => {
+    const [text, offset] = cursor('button { nav-d|wn: auto; }');
+    const [property] = complete(text, offset);
+    assert.equal(property.label, 'nav-down');
+    assert.equal(property.insertText, 'nav-down');
+    assert.equal(text.slice(property.start, property.end), 'nav-dwn');
+    assert.deepEqual(labels('button { nav-down: tree-|; }'), ['tree-order']);
+    assert.equal(complete(...cursor('button { dec| }'))[0].insertText, 'decorator: ');
+    assert.equal(complete(...cursor('button { decorator: im|age(sprite); }'))[0].insertText, 'image');
+});
+
+test('gives hover docs for RCSS properties, keywords, functions and directives', () => {
+    assert.match(hover(...cursor('button { deco|rator: none; }')).description, /decorator/i);
+    assert.match(hover(...cursor('button { nav-up: AU|TO; }')).description, /nearest/i);
+    assert.match(hover(...cursor('button { decorator: im|age(sprite); }')).description, /image/i);
+    assert.match(hover(...cursor('@spr|itesheet icons { src: icons.png; }')).description, /sprite/i);
+});
+
+test('respects scopes even around quoted delimiters and comments', () => {
+    assert.deepEqual(labels('button[title="x:y;{}"] { /* ; } */ de| }'), ['decorator']);
+    assert.deepEqual(labels('button { decorator: text("x; } de|c"); }'), []);
+    assert.deepEqual(labels('button { /* nav-up: auto; de|c */ }'), []);
+    assert.deepEqual(labels('button { /* nav-up: auto; de|c'), []);
+    assert.deepEqual(labels('button[title=foo:de|c] {}'), []);
+    assert.deepEqual(labels('de|c {}'), []);
+    assert.deepEqual(labels('button { @| }'), []);
+    assert.deepEqual(labels('/* header */ @spri| {}'), ['@spritesheet']);
+    assert.deepEqual(labels('@supports (display: grid) { a { dec| } }'), []);
+});
+
+test('recognizes RCSS 6.3 declarations in media and keyframes blocks', () => {
+    assert.ok(labels('@media (min-width: 800px) { button { nav-| } }').includes('nav-down'));
+    assert.ok(labels('@keyframes fade { from { opac| } }').includes('opacity'));
+    assert.ok(labels('@media (min-wi|) {}').includes('min-width'));
+    assert.ok(labels('@font-face { font-f| }').includes('font-family'));
+    assert.ok(labels('@spritesheet icons { re| }').includes('resolution'));
+    assert.ok(labels('button:ho| {}').includes(':hover'));
+});
+
+test('completes names defined in this stylesheet and variable fallbacks', () => {
+    const sheet = '@decorator gold : image { src: item.png; } @keyframes fade { to { opacity: 0; } }';
+    assert.deepEqual(labels(sheet + ' button { decorator: go|; }'), ['gold']);
+    assert.deepEqual(labels(sheet + ' button { animation: 1s fa|; }'), ['fade']);
+    assert.deepEqual(labels('body { --menu: AUTO; } button { nav-down: var(--me|, none); }'), ['--menu']);
+    assert.ok(labels('button { nav-down: var(--dir, tr|); }').includes('tree-order'));
+    assert.deepEqual(diagnose('button { --menu: auto; nav-down: var(--menu); }'), []);
+});
+
+test('only diagnoses unsupported declarations in their own context', () => {
+    const text = [
+        '/* a { made-up: nope } */',
+        '@spritesheet icons { src: icons.png; arbitrary-name: 0px 0px 32px 32px; }',
+        '@decorator custom : app-defined { extra: a-value; }',
+        '@supports (display: grid) { a { css-only: yes; } }',
+        'button { display: grid; nav-dwon: auto; drag: CLONE; }'
+    ].join('\n');
+    const diagnostics = diagnose(text);
+    assert.deepEqual(diagnostics.map(item => [item.code, text.slice(item.start, item.end), item.suggestion]), [
+        ['unknown-at-rule', '@supports', undefined],
+        ['invalid-value', 'grid', undefined],
+        ['unknown-property', 'nav-dwon', 'nav-down']
+    ]);
+});
+
+test('handles inline style mode and project-defined native properties', () => {
+    const options = { inline: true, customProperties: ['glow-strength'] };
+    assert.deepEqual(labels('glow-st|', options), ['glow-strength']);
+    assert.equal(hover(...cursor('glow-str|ength: 1;'), options).label, 'glow-strength');
+    assert.deepEqual(diagnose('glow-strength: 1; nav-up: auto', options), []);
+    assert.deepEqual(diagnose('glow-strength: 1; nav-up: auto', { inline: true }).map(item => item.code), ['unknown-property']);
+    assert.deepEqual(diagnose('glow-strength: 1; nav-up: auto'), []);
+});
+
+test('returns no suggestions or hover for out-of-range offsets', () => {
+    for (const offset of [-1, 0.5, 400, Number.NaN]) {
+        assert.deepEqual(complete('a {}', offset), []);
+        assert.equal(hover('a {}', offset), undefined);
+    }
+});
+
+test('validates native numeric and keyword values with CSS units kept distinct', () => {
+    const text = 'a { display: calc(3 + 2); position: "relative"; width: 10fr; height: 0; margin-top: 2 dp; opacity: 50%; }';
+    const warnings = diagnose(text);
+    assert.deepEqual(warnings.map(warning => text.slice(warning.start, warning.end)), ['calc(3 + 2)', '10fr', '50%']);
+});
+
+test('scans generated identifiers and quoted values without expensive backtracking', () => {
+    const identifier = 'x'.repeat(250_000);
+    const quoted = '*/'.repeat(100_000);
+    const text = `div.${identifier} (x) { decorator: text("${quoted}"); nav-down: auto; }`;
+    assert.deepEqual(complete(text, text.indexOf(' (x)') + 1), []);
+    assert.deepEqual(diagnose(text), []);
+    assert.equal(hover(text, text.indexOf('nav-down') + 3).label, 'nav-down');
+});

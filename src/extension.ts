@@ -1,0 +1,246 @@
+import * as vscode from 'vscode';
+import * as rml from './rml';
+import * as rcss from './rcss';
+import { format } from './format';
+
+const selector = [{ language: 'rml' }, { language: 'rcss' }];
+const maxDocumentLength = 500_000;
+const source = 'RmlUi 6.3';
+
+interface Help {
+    description?: string;
+    references?: readonly { name: string; url: string }[];
+}
+
+interface Completion extends Help {
+    label: string;
+    kind: keyof typeof completionKinds;
+    start: number;
+    end: number;
+    snippet?: string;
+    insertText?: string;
+    filterText?: string;
+}
+
+interface OutlineEntry {
+    name: string;
+    detail?: string;
+    start: number;
+    end: number;
+    selectionStart: number;
+    selectionEnd: number;
+    children: OutlineEntry[];
+}
+
+function accepts(document: vscode.TextDocument): boolean {
+    return selector.some(({ language }) => language === document.languageId)
+        && document.offsetAt(document.lineAt(document.lineCount - 1).range.end) <= maxDocumentLength;
+}
+
+function range(document: vscode.TextDocument, start: number, end: number): vscode.Range {
+    return new vscode.Range(document.positionAt(start), document.positionAt(end));
+}
+
+function documentation(item: Help): vscode.MarkdownString {
+    const markdown = new vscode.MarkdownString();
+    if (item.description) {
+        markdown.appendMarkdown(item.description);
+    }
+    for (const reference of item.references ?? []) {
+        markdown.appendMarkdown(`\n\n[${reference.name}](${reference.url})`);
+    }
+    return markdown;
+}
+
+function configuration(document: vscode.TextDocument): vscode.WorkspaceConfiguration {
+    return vscode.workspace.getConfiguration('rmlui', document);
+}
+
+function rcssOptions(document: vscode.TextDocument, inline: boolean) {
+    const names = configuration(document).get<unknown>('rcss.customProperties');
+    return {
+        inline,
+        customProperties: Array.isArray(names) ? names.filter((name): name is string => typeof name === 'string') : [],
+    };
+}
+
+function styleAt(document: vscode.TextDocument, text: string, offset: number) {
+    if (document.languageId === 'rcss') {
+        return { text, base: 0, options: rcssOptions(document, false) };
+    }
+    const region = rml.getInlineRcss(text, offset);
+    if (region) {
+        return {
+            text: text.slice(region.start, region.end),
+            base: region.start,
+            options: rcssOptions(document, region.kind === 'style-attribute'),
+        };
+    }
+}
+
+const completionKinds = {
+    tag: vscode.CompletionItemKind.Class,
+    attribute: vscode.CompletionItemKind.Field,
+    value: vscode.CompletionItemKind.Value,
+    property: vscode.CompletionItemKind.Property,
+    atRule: vscode.CompletionItemKind.Keyword,
+    selector: vscode.CompletionItemKind.Keyword,
+};
+
+function provideCompletionItems(document: vscode.TextDocument, position: vscode.Position) {
+    if (!accepts(document)) return;
+    const text = document.getText();
+    const offset = document.offsetAt(position);
+    const style = styleAt(document, text, offset);
+    const base = style?.base ?? 0;
+    const items: readonly Completion[] = style
+        ? rcss.complete(style.text, offset - base, style.options)
+        : rml.getRmlCompletions(text, offset);
+
+    return items.map((item) => {
+        const completion = new vscode.CompletionItem(item.label, completionKinds[item.kind]);
+        completion.range = range(document, base + item.start, base + item.end);
+        completion.filterText = item.filterText;
+        if (item.snippet) {
+            completion.insertText = new vscode.SnippetString(item.snippet);
+        } else if (item.insertText !== undefined) {
+            completion.insertText = item.insertText;
+        }
+        completion.documentation = documentation(item);
+        return completion;
+    });
+}
+
+function provideHover(document: vscode.TextDocument, position: vscode.Position) {
+    if (!accepts(document)) return;
+    const text = document.getText();
+    const offset = document.offsetAt(position);
+    const style = styleAt(document, text, offset);
+    const base = style?.base ?? 0;
+    const item = style
+        ? rcss.hover(style.text, offset - base, style.options)
+        : rml.getRmlHover(text, offset);
+    if (!item) return;
+    const title = new vscode.MarkdownString().appendText(item.label);
+    return new vscode.Hover([title, documentation(item)], range(document, base + item.start, base + item.end));
+}
+
+function analyze(document: vscode.TextDocument) {
+    if (!accepts(document) || !configuration(document).get('diagnostics.enabled', true)) return [];
+    const text = document.getText();
+    if (document.languageId === 'rcss') return rcss.diagnose(text, rcssOptions(document, false));
+    return rml.getInlineRcssRegions(text).flatMap(({ start, end, kind }) =>
+        rcss.diagnose(text.slice(start, end), rcssOptions(document, kind === 'style-attribute'))
+            .map((item) => ({ ...item, start: item.start + start, end: item.end + start })));
+}
+
+function provideCodeActions(document: vscode.TextDocument, _range: vscode.Range, context: vscode.CodeActionContext) {
+    const ownWarnings = context.diagnostics.filter((warning) => warning.source === source);
+    if (!ownWarnings.length) return [];
+    return analyze(document).flatMap((item) => {
+        if (!item.suggestion) return [];
+        const target = range(document, item.start, item.end);
+        const warning = ownWarnings.find((diagnostic) =>
+            diagnostic.code === item.code && diagnostic.range.isEqual(target)
+            && diagnostic.message === item.message);
+        if (!warning) return [];
+
+        const replacement = item.suggestion;
+        const action = new vscode.CodeAction(`Replace with ${replacement}`, vscode.CodeActionKind.QuickFix);
+        action.diagnostics = [warning];
+        action.edit = new vscode.WorkspaceEdit();
+        action.edit.replace(document.uri, target, replacement);
+        return [action];
+    });
+}
+
+function provideDocumentSymbols(document: vscode.TextDocument) {
+    if (!accepts(document)) return;
+    function toSymbol(item: OutlineEntry, depth: number): vscode.DocumentSymbol {
+        const symbol = new vscode.DocumentSymbol(
+            item.name, item.detail ?? '', vscode.SymbolKind.Object,
+            range(document, item.start, item.end),
+            range(document, item.selectionStart, item.selectionEnd),
+        );
+        // Bound recursion here and in VS Code's outline serialization for generated markup.
+        if (depth < 128) symbol.children = item.children.map((child) => toSymbol(child, depth + 1));
+        return symbol;
+    }
+    return rml.getRmlSymbols(document.getText()).map((item) => toSymbol(item, 0));
+}
+
+function provideDocumentLinks(document: vscode.TextDocument) {
+    if (!accepts(document)) return;
+    return rml.getRmlLinks(document.getText()).flatMap(({ start, end, target }) => {
+        if (/^https?:\/\//i.test(target)) {
+            return [new vscode.DocumentLink(range(document, start, end), vscode.Uri.parse(target))];
+        }
+        if (/^[\w+.-]+:|^[\\/]/.test(target) || !['file', 'vscode-remote'].includes(document.uri.scheme)) {
+            return [];
+        }
+        const relative = target.replace(/\\/g, '/');
+        return [new vscode.DocumentLink(range(document, start, end),
+            vscode.Uri.joinPath(document.uri, '..', relative))];
+    });
+}
+
+function provideDocumentFormattingEdits(document: vscode.TextDocument, options: vscode.FormattingOptions) {
+    if (!accepts(document)) return [];
+    return format(document.getText(), document.languageId, options).map(({ start, end, newText }) =>
+        vscode.TextEdit.replace(range(document, start, end), newText));
+}
+
+export function activate(context: vscode.ExtensionContext): void {
+    const diagnostics = vscode.languages.createDiagnosticCollection('rmlui');
+    const pending = new Map<string, ReturnType<typeof setTimeout>>();
+
+    function clearPending(key: string) {
+        clearTimeout(pending.get(key));
+        pending.delete(key);
+    }
+
+    function refresh(document: vscode.TextDocument) {
+        const key = document.uri.toString();
+        clearPending(key);
+        if (!accepts(document) || !configuration(document).get('diagnostics.enabled', true)) {
+            diagnostics.delete(document.uri);
+            return;
+        }
+        pending.set(key, setTimeout(() => {
+            pending.delete(key);
+            if (document.isClosed) return;
+            diagnostics.set(document.uri, analyze(document).map((item) => {
+                const warning = new vscode.Diagnostic(
+                    range(document, item.start, item.end), item.message, vscode.DiagnosticSeverity.Warning);
+                warning.code = item.code;
+                warning.source = source;
+                return warning;
+            }));
+        }, 150));
+    }
+
+    context.subscriptions.push(
+        diagnostics,
+        { dispose() { for (const timer of pending.values()) clearTimeout(timer); pending.clear(); } },
+        vscode.languages.registerCompletionItemProvider(selector, { provideCompletionItems }, '<', '/', ' ', '-', ':', '@', '"', "'", '('),
+        vscode.languages.registerHoverProvider(selector, { provideHover }),
+        vscode.languages.registerCodeActionsProvider(selector, { provideCodeActions }, {
+            providedCodeActionKinds: [vscode.CodeActionKind.QuickFix],
+        }),
+        vscode.languages.registerDocumentSymbolProvider('rml', { provideDocumentSymbols }),
+        vscode.languages.registerDocumentLinkProvider('rml', { provideDocumentLinks }),
+        vscode.languages.registerDocumentFormattingEditProvider(selector, { provideDocumentFormattingEdits }),
+        vscode.workspace.onDidOpenTextDocument(refresh),
+        vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+            if (contentChanges.length) refresh(document);
+        }),
+        vscode.workspace.onDidCloseTextDocument((document) => {
+            clearPending(document.uri.toString());
+            diagnostics.delete(document.uri);
+        }),
+        vscode.workspace.onDidChangeConfiguration((event) => {
+            if (event.affectsConfiguration('rmlui')) vscode.workspace.textDocuments.forEach(refresh);
+        }),
+    );
+    vscode.workspace.textDocuments.forEach(refresh);
+}

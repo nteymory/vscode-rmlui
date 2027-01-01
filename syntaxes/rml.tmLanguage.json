@@ -1,0 +1,241 @@
+{
+    "name": "RmlUi Markup",
+    "scopeName": "text.html.rml",
+    "patterns": [
+        { "include": "text.html.basic#xml-processing" },
+        { "include": "text.html.basic#comment" },
+        { "include": "text.html.basic#doctype" },
+        { "include": "text.html.basic#cdata" },
+        { "include": "#style-element" },
+        { "include": "#script-element" },
+        { "include": "#tag" },
+        { "include": "#interpolation" },
+        { "include": "text.html.basic#entities" }
+    ],
+    "injections": {
+        "L:meta.embedded.block.rcss - comment - string": {
+            "patterns": [{ "include": "source.css.rcss#at-rules" }]
+        },
+        "L:meta.embedded.block.rcss meta.property-list.css - meta.selector.css - meta.property-value.css - comment - string": {
+            "patterns": [{ "include": "source.css.rcss#property-names" }]
+        },
+        "L:meta.embedded.block.rcss meta.property-value.css - comment - string": {
+            "patterns": [{ "include": "source.css.rcss#values" }]
+        },
+        "L:meta.embedded.block.rcss meta.selector.css - meta.attribute-selector.css - comment - string": {
+            "patterns": [{ "include": "source.css.rcss#selectors" }]
+        }
+    },
+    "repository": {
+        "tag": {
+            "begin": "(</?)([A-Za-z_][\\w:.-]*)(?=[\\s/>]|$)",
+            "beginCaptures": {
+                "1": { "name": "punctuation.definition.tag.begin.html" },
+                "2": { "name": "entity.name.tag.html" }
+            },
+            "end": "/?>|(?=<)",
+            "endCaptures": {
+                "0": { "name": "punctuation.definition.tag.end.html" }
+            },
+            "name": "meta.tag.rml.html",
+            "patterns": [
+                { "include": "#attributes" }
+            ]
+        },
+        "attributes": {
+            "patterns": [
+                {
+                    "begin": "(?<![\\w:.-])(style)\\s*(=)\\s*(\")",
+                    "beginCaptures": {
+                        "1": { "name": "entity.other.attribute-name.html" },
+                        "2": { "name": "punctuation.separator.key-value.html" },
+                        "3": { "name": "punctuation.definition.string.begin.html" }
+                    },
+                    "end": "\"",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.string.end.html" }
+                    },
+                    "name": "meta.attribute.style.rml",
+                    "contentName": "meta.embedded.line.rcss",
+                    "patterns": [
+                        {
+                            "match": "[^\"\\n]+",
+                            "captures": {
+                                "0": { "patterns": [{ "include": "source.css.rcss#inline-declarations" }] }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "begin": "(?<![\\w:.-])(style)\\s*(=)\\s*(')",
+                    "beginCaptures": {
+                        "1": { "name": "entity.other.attribute-name.html" },
+                        "2": { "name": "punctuation.separator.key-value.html" },
+                        "3": { "name": "punctuation.definition.string.begin.html" }
+                    },
+                    "end": "'",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.string.end.html" }
+                    },
+                    "name": "meta.attribute.style.rml",
+                    "contentName": "meta.embedded.line.rcss",
+                    "patterns": [
+                        {
+                            "match": "[^'\\n]+",
+                            "captures": {
+                                "0": { "patterns": [{ "include": "source.css.rcss#inline-declarations" }] }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "begin": "(?<![\\w:.-])(data-[\\w.-]+)\\s*(=)\\s*([\"'])",
+                    "beginCaptures": {
+                        "1": { "name": "entity.other.attribute-name.html entity.other.attribute-name.binding.rml" },
+                        "2": { "name": "punctuation.separator.key-value.html" },
+                        "3": { "name": "punctuation.definition.string.begin.html" }
+                    },
+                    "end": "\\3",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.string.end.html" }
+                    },
+                    "name": "meta.attribute.binding.rml",
+                    "contentName": "meta.expression.binding.rml",
+                    "patterns": [
+                        { "include": "#expression" }
+                    ]
+                },
+                {
+                    "match": "=",
+                    "name": "punctuation.separator.key-value.html"
+                },
+                {
+                    "match": "(?<==)[ \t]*((?:[^\\s\"'<>/=]|/(?!>))+)",
+                    "captures": { "1": { "name": "string.unquoted.html" } }
+                },
+                {
+                    "match": "[A-Za-z_][\\w:.-]*",
+                    "name": "entity.other.attribute-name.html"
+                },
+                {
+                    "begin": "\"",
+                    "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.html" } },
+                    "end": "\"",
+                    "endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
+                    "name": "string.quoted.double.html",
+                    "patterns": [{ "include": "text.html.basic#entities" }]
+                },
+                {
+                    "begin": "'",
+                    "beginCaptures": { "0": { "name": "punctuation.definition.string.begin.html" } },
+                    "end": "'",
+                    "endCaptures": { "0": { "name": "punctuation.definition.string.end.html" } },
+                    "name": "string.quoted.single.html",
+                    "patterns": [{ "include": "text.html.basic#entities" }]
+                }
+            ]
+        },
+        "style-element": {
+            "begin": "(<)(style)(?=[\\s/>]|$)",
+            "beginCaptures": {
+                "0": { "name": "meta.tag.rml.html" },
+                "1": { "name": "punctuation.definition.tag.begin.html" },
+                "2": { "name": "entity.name.tag.html" }
+            },
+            "end": "(/>)|(</)(style)\\s*(>)",
+            "endCaptures": {
+                "0": { "name": "meta.tag.rml.html" },
+                "1": { "name": "punctuation.definition.tag.end.html" },
+                "2": { "name": "punctuation.definition.tag.begin.html" },
+                "3": { "name": "entity.name.tag.html" },
+                "4": { "name": "punctuation.definition.tag.end.html" }
+            },
+            "name": "meta.element.style.rml",
+            "patterns": [
+                {
+                    "begin": ">",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.tag.end.html" }
+                    },
+                    "end": "(?=</style\\s*>)",
+                    "contentName": "meta.embedded.block.rcss",
+                    "patterns": [
+                        { "include": "source.css.rcss" }
+                    ]
+                },
+                { "include": "#attributes" }
+            ]
+        },
+        "script-element": {
+            "begin": "(<)(script)(?=[\\s/>]|$)",
+            "beginCaptures": {
+                "0": { "name": "meta.tag.rml.html" },
+                "1": { "name": "punctuation.definition.tag.begin.html" },
+                "2": { "name": "entity.name.tag.html" }
+            },
+            "end": "(/>)|(</)(script)\\s*(>)",
+            "endCaptures": {
+                "0": { "name": "meta.tag.rml.html" },
+                "1": { "name": "punctuation.definition.tag.end.html" },
+                "2": { "name": "punctuation.definition.tag.begin.html" },
+                "3": { "name": "entity.name.tag.html" },
+                "4": { "name": "punctuation.definition.tag.end.html" }
+            },
+            "name": "meta.element.script.rml",
+            "patterns": [
+                {
+                    "begin": ">",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.tag.end.html" }
+                    },
+                    "end": "(?=</script\\s*>)",
+                    "contentName": "meta.embedded.block.script.rml"
+                },
+                { "include": "#attributes" }
+            ]
+        },
+        "interpolation": {
+            "begin": "\\{\\{",
+            "beginCaptures": {
+                "0": { "name": "punctuation.section.embedded.begin.rml" }
+            },
+            "end": "\\}\\}|(?=</)",
+            "endCaptures": {
+                "0": { "name": "punctuation.section.embedded.end.rml" }
+            },
+            "name": "meta.interpolation.rml",
+            "patterns": [
+                { "include": "#expression" }
+            ]
+        },
+        "expression": {
+            "patterns": [
+                { "include": "text.html.basic#entities" },
+                {
+                    "match": "'(?:[^'\\\\]|\\\\.)*'",
+                    "name": "string.quoted.single.rml"
+                },
+                {
+                    "match": "\\b(?:true|false)\\b",
+                    "name": "constant.language.boolean.rml"
+                },
+                {
+                    "match": "(?<![\\w.])(?:\\d+(?:\\.\\d+)?|\\.\\d+)\\b",
+                    "name": "constant.numeric.rml"
+                },
+                {
+                    "match": "\\b[A-Za-z_][\\w]*(?=\\s*\\()|(?<=\\|)\\s*\\K[A-Za-z_][\\w]*",
+                    "name": "entity.name.function.rml"
+                },
+                {
+                    "match": "==|!=|<=|>=|&&|\\|\\||[!*/+<>=?|:-]",
+                    "name": "keyword.operator.rml"
+                },
+                {
+                    "match": "\\b[A-Za-z_][\\w]*",
+                    "name": "variable.other.binding.rml"
+                }
+            ]
+        }
+    }
+}

@@ -11,12 +11,9 @@
         },
         {
             "name": "body",
-            "description": "The document's content.",
+            "description": "Holds the rendered document content.",
             "attributes": [
-                {
-                    "name": "template",
-                    "description": "Name of a template to wrap the body in. The template file must be linked from <head> with type=\"text/template\"."
-                }
+                { "name": "template", "description": "Name of a template to wrap the body in. The template file must be linked from <head> with type=\"text/template\"." }
             ],
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/templates.html" }
@@ -24,16 +21,11 @@
         },
         {
             "name": "template",
-            "description": "Root element of an RmlUi template file. Documents use it through <body template=\"name\">.",
+            "description": "Defines a reusable document template or inserts a linked template inline.",
             "attributes": [
-                {
-                    "name": "name",
-                    "description": "Name documents use to refer to this template."
-                },
-                {
-                    "name": "content",
-                    "description": "Id of the element that receives the document's body content."
-                }
+                { "name": "name", "description": "Name documents use to refer to this template." },
+                { "name": "content", "description": "Id of the element that receives the document's body content." },
+                { "name": "src", "description": "Name of the linked template to insert inline." }
             ],
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/templates.html" }
@@ -45,15 +37,26 @@
             "attributes": [
                 {
                     "name": "move_target",
-                    "description": "Element to move: an element id, #document or #parent."
+                    "description": "Element to move: an element id, #document or #parent.",
+                    "values": [
+                        { "name": "#document" },
+                        { "name": "#parent" }
+                    ]
                 },
                 {
                     "name": "size_target",
-                    "description": "Element to resize: an element id, #document or #parent."
+                    "description": "Element to resize: an element id, #document or #parent.",
+                    "values": [
+                        { "name": "#document" },
+                        { "name": "#parent" }
+                    ]
                 },
                 {
                     "name": "edge_margin",
-                    "description": "Minimum distance between the target and the edges of its containing block, as one to four lengths or percentages (top, right, bottom, left), or none. Defaults to 0px."
+                    "description": "Minimum distance between the target and the edges of its containing block, as one to four lengths or percentages (top, right, bottom, left), or none. Defaults to 0px.",
+                    "values": [
+                        { "name": "none" }
+                    ]
                 }
             ],
             "references": [
@@ -88,6 +91,8 @@
             "name": "progress",
             "description": "Progress bar or gauge. Style the filled part with the fill-image property.",
             "attributes": [
+                { "name": "value", "description": "Current progress, clamped to the range between zero and max. Defaults to zero." },
+                { "name": "max", "description": "Progress value that fills the bar. Defaults to one." },
                 {
                     "name": "direction",
                     "description": "Direction the bar fills as the value increases. Defaults to right.",
@@ -113,6 +118,462 @@
             ],
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/data_display.html#progress" }
+            ]
+        },
+        {
+            "name": "head",
+            "description": "Holds the title, stylesheet references, templates, and scripts.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/documents.html#head" }
+            ]
+        },
+        {
+            "name": "title",
+            "description": "Sets the title read by the application for this document.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/documents.html#title" }
+            ]
+        },
+        {
+            "name": "link",
+            "description": "Includes an external RCSS stylesheet or a template from the document head.",
+            "attributes": [
+                {
+                    "name": "type",
+                    "description": "Resource kind. text/css is an alias for text/rcss.",
+                    "values": [
+                        { "name": "text/rcss" },
+                        { "name": "text/css" },
+                        { "name": "text/template" }
+                    ]
+                },
+                { "name": "href", "description": "Path to the resource, relative to this document." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/documents.html#link" }
+            ]
+        },
+        {
+            "name": "style",
+            "description": "Embeds RCSS rules in the document head.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/style_sheets.html" }
+            ]
+        },
+        {
+            "name": "script",
+            "description": "Loads a script via the application’s scripting integration or contains inline script.",
+            "attributes": [
+                { "name": "src", "description": "Path to a script, relative to the document. Omit for inline source." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/documents.html#script" }
+            ]
+        },
+        {
+            "name": "br",
+            "description": "Forces a line break in inline content.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/element_index.html" }
+            ]
+        },
+        {
+            "name": "img",
+            "description": "Displays an image file or a sprite from a stylesheet.",
+            "attributes": [
+                { "name": "src", "description": "Path to an image relative to the document." },
+                { "name": "sprite", "description": "Sprite name from a loaded RCSS sprite sheet. Takes precedence over src and rect." },
+                { "name": "width", "description": "Requested width in pixels." },
+                { "name": "height", "description": "Requested height in pixels." },
+                { "name": "rect", "description": "Image crop rectangle as four numbers: x y width height. Ignored for sprites." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/images.html#img" }
+            ]
+        },
+        {
+            "name": "form",
+            "description": "Groups input controls and dispatches their named values with the submit event.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/forms.html#form" }
+            ]
+        },
+        {
+            "name": "input",
+            "description": "Single-line field, toggle, slider, or button selected by the type attribute.",
+            "attributes": [
+                {
+                    "name": "type",
+                    "description": "Kind of form control to create. Defaults to text.",
+                    "values": [
+                        { "name": "text" },
+                        { "name": "password" },
+                        { "name": "radio" },
+                        { "name": "checkbox" },
+                        { "name": "range" },
+                        { "name": "button" },
+                        { "name": "submit" }
+                    ]
+                },
+                { "name": "name", "description": "Name used to submit the control’s value. Radio buttons with the same name form a group." },
+                { "name": "value", "description": "Initial value or value submitted with the form." },
+                { "name": "disabled", "description": "When present, the control cannot be operated by the user." },
+                { "name": "autofocus", "description": "Allows this control to receive focus automatically when the document is shown." },
+                { "name": "size", "description": "Visible size of a text or password field in characters." },
+                { "name": "maxlength", "description": "Maximum number of characters the field accepts." },
+                { "name": "placeholder", "description": "Text displayed while the field is empty. Style it with :placeholder-shown." },
+                { "name": "checked", "description": "When present, initially checks a checkbox or selects a radio button." },
+                { "name": "min", "description": "Lowest value of a range input." },
+                { "name": "max", "description": "Highest value of a range input." },
+                { "name": "step", "description": "Increment between values of a range input." },
+                {
+                    "name": "orientation",
+                    "description": "Direction of a range slider.",
+                    "values": [
+                        { "name": "horizontal" },
+                        { "name": "vertical" }
+                    ]
+                }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/forms.html#input" }
+            ]
+        },
+        {
+            "name": "textarea",
+            "description": "Multi-line editable text field.",
+            "attributes": [
+                { "name": "name", "description": "Name used to submit the control’s value. Radio buttons with the same name form a group." },
+                { "name": "value", "description": "Initial value or value submitted with the form." },
+                { "name": "disabled", "description": "When present, the control cannot be operated by the user." },
+                { "name": "autofocus", "description": "Allows this control to receive focus automatically when the document is shown." },
+                { "name": "maxlength", "description": "Maximum number of characters the field accepts." },
+                { "name": "placeholder", "description": "Text displayed while the field is empty. Style it with :placeholder-shown." },
+                { "name": "cols", "description": "Visible width in characters. Defaults to 20." },
+                { "name": "rows", "description": "Visible height in lines. Defaults to 2." },
+                {
+                    "name": "wrap",
+                    "description": "Use nowrap to keep long lines without wrapping.",
+                    "values": [
+                        { "name": "nowrap" }
+                    ]
+                }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/forms.html#textarea" }
+            ]
+        },
+        {
+            "name": "select",
+            "description": "Drop-down list of option elements.",
+            "attributes": [
+                { "name": "name", "description": "Name used to submit the control’s value. Radio buttons with the same name form a group." },
+                { "name": "value", "description": "Initial value or value submitted with the form." },
+                { "name": "disabled", "description": "When present, the control cannot be operated by the user." },
+                { "name": "autofocus", "description": "Allows this control to receive focus automatically when the document is shown." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/forms.html#select" }
+            ]
+        },
+        {
+            "name": "option",
+            "description": "One selectable entry inside a select control.",
+            "attributes": [
+                { "name": "value", "description": "Initial value or value submitted with the form." },
+                { "name": "disabled", "description": "When present, the control cannot be operated by the user." },
+                { "name": "selected", "description": "When present, initially selects this option." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/forms.html#option" }
+            ]
+        },
+        {
+            "name": "label",
+            "description": "Forwards hover and click to a related form control.",
+            "attributes": [
+                { "name": "for", "description": "ID of the target control. If omitted, uses the first suitable descendant." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/forms.html#label" }
+            ]
+        },
+        {
+            "name": "progressbar",
+            "description": "Legacy alias for progress.",
+            "attributes": [
+                { "name": "value", "description": "Current progress, clamped to the range between zero and max. Defaults to zero." },
+                { "name": "max", "description": "Progress value that fills the bar. Defaults to one." },
+                {
+                    "name": "direction",
+                    "description": "Direction the bar fills as the value increases. Defaults to right.",
+                    "values": [
+                        { "name": "top" },
+                        { "name": "right" },
+                        { "name": "bottom" },
+                        { "name": "left" },
+                        { "name": "clockwise" },
+                        { "name": "counter-clockwise" }
+                    ]
+                },
+                {
+                    "name": "start-edge",
+                    "description": "Edge a clockwise or counter-clockwise bar starts from. Defaults to top.",
+                    "values": [
+                        { "name": "top" },
+                        { "name": "right" },
+                        { "name": "bottom" },
+                        { "name": "left" }
+                    ]
+                }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/data_display.html#progress" }
+            ]
+        },
+        {
+            "name": "svg",
+            "description": "Displays an SVG with the optional RmlUi SVG plugin.",
+            "attributes": [
+                { "name": "src", "description": "Path to an SVG file. Omit when providing inline SVG." },
+                { "name": "width", "description": "Requested width in pixels." },
+                { "name": "height", "description": "Requested height in pixels." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/element_index.html" }
+            ]
+        },
+        {
+            "name": "lottie",
+            "description": "Displays a Lottie animation with the optional RmlUi Lottie plugin.",
+            "attributes": [
+                { "name": "src", "description": "Path to a Lottie animation file." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/element_index.html" }
+            ]
+        },
+        {
+            "name": "div",
+            "description": "Generic container.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "span",
+            "description": "Generic inline grouping element.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "p",
+            "description": "Common element for a paragraph.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "button",
+            "description": "Common element for a styled button. Use input type=\"button\" or input type=\"submit\" for built-in form behavior.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "h1",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "h2",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "h3",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "h4",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "h5",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "h6",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "ul",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "ol",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "li",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "table",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "thead",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "tbody",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "tfoot",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "tr",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "th",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [
+                { "name": "rowspan", "description": "Number of table rows the cell occupies." },
+                { "name": "colspan", "description": "Number of table columns the cell occupies." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "td",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [
+                { "name": "rowspan", "description": "Number of table rows the cell occupies." },
+                { "name": "colspan", "description": "Number of table columns the cell occupies." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "strong",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "em",
+            "description": "Common markup element. Its presentation is determined by the active RCSS.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/html4_style_sheet.html" }
+            ]
+        },
+        {
+            "name": "tabs",
+            "description": "Groups tab buttons within a tabset so the tab strip can be styled.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/controls.html#tabset" }
+            ]
+        },
+        {
+            "name": "panels",
+            "description": "Groups the tabset panels for styling.",
+            "attributes": [],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/controls.html#tabset" }
+            ]
+        },
+        {
+            "name": "col",
+            "description": "Describes one or more table columns in a table layout.",
+            "attributes": [
+                { "name": "span", "description": "Number of columns covered." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/tables.html" }
+            ]
+        },
+        {
+            "name": "colgroup",
+            "description": "Describes one or more table columns in a table layout.",
+            "attributes": [
+                { "name": "span", "description": "Number of columns covered." }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rcss/tables.html" }
             ]
         }
     ],
@@ -161,7 +622,7 @@
         },
         {
             "name": "data-checked",
-            "description": "Two-way binding between a checkbox or radio button's checked state and a data variable.",
+            "description": "Binds the checked state of a checkbox or radio control to model data.",
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-checked" }
             ]
@@ -171,6 +632,538 @@
             "description": "Runs an assignment or callback when the element is clicked. Any event works as data-event-[event]; separate statements with semicolons.",
             "references": [
                 { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "id",
+            "description": "Unique identifier for this element within the document.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/elements.html" }
+            ]
+        },
+        {
+            "name": "class",
+            "description": "Whitespace-separated RCSS class names.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/elements.html" }
+            ]
+        },
+        {
+            "name": "style",
+            "description": "Inline RCSS declarations applied to this element.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/elements.html" }
+            ]
+        },
+        {
+            "name": "lang",
+            "description": "Language code used for text shaping. Inherited by descendants.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/elements.html" }
+            ]
+        },
+        {
+            "name": "dir",
+            "description": "Text direction for the font engine. Inherited by descendants.",
+            "values": [
+                { "name": "auto" },
+                { "name": "ltr" },
+                { "name": "rtl" }
+            ],
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/elements.html" }
+            ]
+        },
+        {
+            "name": "data-event-mousedown",
+            "description": "Runs a data binding callback or assignment on the mousedown event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onmousedown",
+            "description": "Binds the mousedown event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-mousescroll",
+            "description": "Runs a data binding callback or assignment on the mousescroll event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onmousescroll",
+            "description": "Binds the mousescroll event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-mouseover",
+            "description": "Runs a data binding callback or assignment on the mouseover event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onmouseover",
+            "description": "Binds the mouseover event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-mouseout",
+            "description": "Runs a data binding callback or assignment on the mouseout event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onmouseout",
+            "description": "Binds the mouseout event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-focus",
+            "description": "Runs a data binding callback or assignment on the focus event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onfocus",
+            "description": "Binds the focus event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-blur",
+            "description": "Runs a data binding callback or assignment on the blur event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onblur",
+            "description": "Binds the blur event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-keydown",
+            "description": "Runs a data binding callback or assignment on the keydown event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onkeydown",
+            "description": "Binds the keydown event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-keyup",
+            "description": "Runs a data binding callback or assignment on the keyup event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onkeyup",
+            "description": "Binds the keyup event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-textinput",
+            "description": "Runs a data binding callback or assignment on the textinput event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ontextinput",
+            "description": "Binds the textinput event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-mouseup",
+            "description": "Runs a data binding callback or assignment on the mouseup event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onmouseup",
+            "description": "Binds the mouseup event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "onclick",
+            "description": "Binds the click event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-dblclick",
+            "description": "Runs a data binding callback or assignment on the dblclick event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondblclick",
+            "description": "Binds the dblclick event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-load",
+            "description": "Runs a data binding callback or assignment on the load event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onload",
+            "description": "Binds the load event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-unload",
+            "description": "Runs a data binding callback or assignment on the unload event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onunload",
+            "description": "Binds the unload event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-show",
+            "description": "Runs a data binding callback or assignment on the show event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onshow",
+            "description": "Binds the show event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-hide",
+            "description": "Runs a data binding callback or assignment on the hide event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onhide",
+            "description": "Binds the hide event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-mousemove",
+            "description": "Runs a data binding callback or assignment on the mousemove event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onmousemove",
+            "description": "Binds the mousemove event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-dragmove",
+            "description": "Runs a data binding callback or assignment on the dragmove event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondragmove",
+            "description": "Binds the dragmove event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-drag",
+            "description": "Runs a data binding callback or assignment on the drag event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondrag",
+            "description": "Binds the drag event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-dragstart",
+            "description": "Runs a data binding callback or assignment on the dragstart event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondragstart",
+            "description": "Binds the dragstart event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-dragover",
+            "description": "Runs a data binding callback or assignment on the dragover event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondragover",
+            "description": "Binds the dragover event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-dragdrop",
+            "description": "Runs a data binding callback or assignment on the dragdrop event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondragdrop",
+            "description": "Binds the dragdrop event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-dragout",
+            "description": "Runs a data binding callback or assignment on the dragout event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondragout",
+            "description": "Binds the dragout event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-dragend",
+            "description": "Runs a data binding callback or assignment on the dragend event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ondragend",
+            "description": "Binds the dragend event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-handledrag",
+            "description": "Runs a data binding callback or assignment on the handledrag event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onhandledrag",
+            "description": "Binds the handledrag event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-resize",
+            "description": "Runs a data binding callback or assignment on the resize event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onresize",
+            "description": "Binds the resize event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-scroll",
+            "description": "Runs a data binding callback or assignment on the scroll event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onscroll",
+            "description": "Binds the scroll event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-animationend",
+            "description": "Runs a data binding callback or assignment on the animationend event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onanimationend",
+            "description": "Binds the animationend event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-transitionend",
+            "description": "Runs a data binding callback or assignment on the transitionend event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ontransitionend",
+            "description": "Binds the transitionend event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-change",
+            "description": "Runs a data binding callback or assignment on the change event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onchange",
+            "description": "Binds the change event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-submit",
+            "description": "Runs a data binding callback or assignment on the submit event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "onsubmit",
+            "description": "Binds the submit event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        },
+        {
+            "name": "data-event-tabchange",
+            "description": "Runs a data binding callback or assignment on the tabchange event.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "ontabchange",
+            "description": "Binds the tabchange event through the application’s event listener integration.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
+            ]
+        }
+    ],
+    "attributePatterns": [
+        {
+            "name": "data-attr-*",
+            "description": "Sets the named attribute to the string result of a data binding expression.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-attr" }
+            ]
+        },
+        {
+            "name": "data-attrif-*",
+            "description": "Adds the named attribute when the expression is true and removes it when false.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-attrif" }
+            ]
+        },
+        {
+            "name": "data-class-*",
+            "description": "Applies the named RCSS class while the expression is true.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-class" }
+            ]
+        },
+        {
+            "name": "data-style-*",
+            "description": "Updates the named RCSS property from the value of the expression.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-style" }
+            ]
+        },
+        {
+            "name": "data-alias-*",
+            "description": "Gives the referenced data variable a local alias for this element and its descendants.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-alias" }
+            ]
+        },
+        {
+            "name": "data-event-*",
+            "description": "Runs a callback or assignment on the named event, including custom events.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/data_bindings/views_and_controllers.html#data-event" }
+            ]
+        },
+        {
+            "name": "on*",
+            "description": "Binds the named event using the application’s event listener integration. Append capture for the capture phase, such as onclickcapture.",
+            "references": [
+                { "name": "RmlUi docs", "url": "https://mikke89.github.io/RmlUiDoc/pages/rml/events.html" }
             ]
         }
     ]

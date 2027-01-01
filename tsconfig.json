@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "Node16",
+        "rootDir": ".",
+        "outDir": "out",
+        "strict": true,
+        "skipLibCheck": true,
+        "resolveJsonModule": true,
+        "types": ["node", "vscode"],
+        "noEmitOnError": true
+    },
+    "include": ["src/**/*.ts"]
+}
